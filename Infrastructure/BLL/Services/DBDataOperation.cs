@@ -33,13 +33,13 @@ namespace BLL.Services
             return list.Select(f => new FlightDTO
             {
                 IdFlights = f.id_flights,
-                RouteInfo = f.DepartureCity + " → " + f.ArrivalCity
-                            + " (" + f.departure_time.ToString("dd.MM HH:mm") + ")",
+                //RouteInfo = f.DepartureCity + " → " + f.ArrivalCity
+                            //+ " (" + f.departure_time.ToString("dd.MM HH:mm") + ")",
                 BasePrice = f.base_price,
                 DepartureTime = f.departure_time,
                 ArrivalTime = f.arrival_time,
-                Status = f.status,
-                AircraftName = f.AircraftType + " / " + f.BoardNumber
+                //Status = f.status,
+                //AircraftName = f.AircraftType + " / " + f.BoardNumber
             }).ToList();
         }
 
@@ -93,13 +93,19 @@ namespace BLL.Services
 
         public List<AirportDTO> GetAirports()
         {
-            return db.airports.Select(a => new AirportDTO
-            {
+            return db.airports.Select(a => new AirportDTO {
                 IdAirports = a.id_airports,
                 AirportCode = a.airport_code,
-                AirportName = a.airport_name,
                 City = a.city
             }).ToList();
+
+            //return db.airports.Select(a => new AirportDTO
+            //{
+            //    IdAirports = a.id_airports,
+            //    AirportCode = a.airport_code,
+            //    AirportName = a.airport_name,
+            //    City = a.city
+            //}).ToList();
         }
 
         public int GetUserTicketsCount(int userId)

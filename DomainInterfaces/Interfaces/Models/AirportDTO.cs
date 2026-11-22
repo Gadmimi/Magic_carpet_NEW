@@ -10,7 +10,7 @@ namespace Interfaces.Models
     {
         public int IdAirports { get; set; }
         public string AirportCode { get; set; }
-        public string AirportName { get; set; }
+        //public string AirportName { get; set; }
         public string City { get; set; }
     }
 }

@@ -3,6 +3,8 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:local="clr-namespace:Magic_carpet">
     <Application.Resources>
-
+        <SolidColorBrush x:Key="SandBgBrush" Color="#F7E5C2"/>
+        <SolidColorBrush x:Key="NavyBrush" Color="#022353"/>
+        <SolidColorBrush x:Key="GoldBrush" Color="#D4AF37"/>
     </Application.Resources>
 </Application>

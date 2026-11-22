@@ -26,16 +26,16 @@ namespace BLL.Services
             return list.Select(f => new FlightDTO
             {
                 IdFlights = f.id_flights,
-                RouteInfo = (f.airports1 != null ? f.airports1.city : "?")
-                            + " → " + (f.airports != null ? f.airports.city : "?")
-                            + " (" + f.departure_time.ToString("dd.MM HH:mm") + ")",
+                //RouteInfo = (f.airports1 != null ? f.airports1.city : "?")
+                          //  + " → " + (f.airports != null ? f.airports.city : "?")
+                          //  + " (" + f.departure_time.ToString("dd.MM HH:mm") + ")",
                 BasePrice = f.base_price,
                 DepartureTime = f.departure_time,
                 ArrivalTime = f.arrival_time,
-                Status = f.status,
-                AircraftName = (f.aircrafts != null && f.aircrafts.aircraft_types != null)
-                    ? f.aircrafts.aircraft_types.name_of_aircraft_types + " / " + f.aircrafts.board_number
-                    : ""
+                //Status = f.status,
+                //AircraftName = (f.aircrafts != null && f.aircrafts.aircraft_types != null)
+                   // ? f.aircrafts.aircraft_types.name_of_aircraft_types + " / " + f.aircrafts.board_number
+                  //  : ""
             }).ToList();
         }
 
@@ -93,7 +93,7 @@ namespace BLL.Services
                 {
                     IdAirports = a.id_airports,
                     AirportCode = a.airport_code,
-                    AirportName = a.airport_name,
+                    //AirportName = a.airport_name,
                     City = a.city
                 }).ToList();
         }
