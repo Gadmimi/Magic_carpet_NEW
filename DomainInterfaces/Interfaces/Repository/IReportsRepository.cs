@@ -1,14 +1,17 @@
 ﻿using Interfaces.Models;
-using System;
 using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
 
 namespace Interfaces.Repository
 {
     public interface IReportsRepository
     {
-        List<Report> GetAircraftSalesByAirport(int airportId);
+        List<PopularRouteReport> GetPopularRoutesByMonth(int year, int month);
+        List<SalesByClassReportDto> GetSalesByClassForMonth(int year, int month);
+        List<AircraftLoadReportDto> GetAircraftLoadReport(int year, int month);
+
+        // экспорт в Excel
+        string ExportPopularRoutesToExcel(int year, int month, string filePath);
+        string ExportSalesByClassToExcel(int year, int month, string filePath);
+        string ExportAircraftLoadToExcel(int year, int month, string filePath);
     }
 }

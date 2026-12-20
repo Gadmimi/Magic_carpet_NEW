@@ -43,11 +43,14 @@
   <ItemGroup>
     <Compile Include="Class1.cs" />
     <Compile Include="Models\AircraftDTO.cs" />
+    <Compile Include="Models\AircraftLoadReportDto.cs" />
     <Compile Include="Models\AirportDTO.cs" />
     <Compile Include="Models\FlightCreateDTO.cs" />
     <Compile Include="Models\FlightDTO.cs" />
     <Compile Include="Models\PassengerDTO.cs" />
+    <Compile Include="Models\PopularRouteReportDto.cs" />
     <Compile Include="Models\Report.cs" />
+    <Compile Include="Models\SalesByClassReportDto.cs" />
     <Compile Include="Models\SeatDTO.cs" />
     <Compile Include="Models\UserDTO.cs" />
     <Compile Include="Properties\AssemblyInfo.cs" />

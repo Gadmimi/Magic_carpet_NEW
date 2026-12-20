@@ -1,0 +1,117 @@
+﻿<Window x:Class="Magic_carpet.View.AdminWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Панель администратора — Ковёр-самолёт"
+        Height="650" Width="1000"
+        WindowStartupLocation="CenterOwner"
+        Background="{StaticResource SandBgBrush}">
+
+    <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="20">
+        <Border Background="White"
+                BorderBrush="{StaticResource NavyBrush}"
+                BorderThickness="1.5"
+                CornerRadius="10"
+                Padding="20">
+            <StackPanel>
+                <TextBlock Text="ОТЧЁТЫ АДМИНИСТРАТОРА"
+                           FontSize="20" FontWeight="Bold"
+                           Foreground="{StaticResource NavyBrush}"
+                           Margin="0,0,0,16"/>
+
+                <!-- Выбор периода (общий для обеих вкладок) -->
+                <StackPanel Orientation="Horizontal" Margin="0,0,0,14">
+                    <TextBlock Text="Год:" VerticalAlignment="Center" Margin="0,0,8,0"
+                               Foreground="{StaticResource NavyBrush}" FontWeight="SemiBold"/>
+                    <ComboBox Width="90" ItemsSource="{Binding Years}"
+                              SelectedItem="{Binding SelectedYear}" Margin="0,0,16,0"/>
+
+                    <TextBlock Text="Месяц:" VerticalAlignment="Center" Margin="0,0,8,0"
+                               Foreground="{StaticResource NavyBrush}" FontWeight="SemiBold"/>
+                    <ComboBox Width="90" ItemsSource="{Binding Months}"
+                              SelectedItem="{Binding SelectedMonth}" Margin="0,0,16,0"/>
+
+                    <Button Content="Сформировать"
+                            Background="{StaticResource NavyBrush}"
+                            Foreground="{StaticResource GoldBrush}"
+                            BorderThickness="0" Padding="14,6" Cursor="Hand"
+                            FontWeight="Bold"
+                            Command="{Binding BuildReportsCommand}"/>
+                </StackPanel>
+
+                <!-- Вкладки отчётов -->
+                <TabControl Height="400" Background="Transparent" BorderBrush="#CBD5E1">
+                    <!-- Вкладка 1: Популярные направления -->
+                    <TabItem Header="Самые популярные направления">
+                        <Grid Margin="10">
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="*"/>
+                                <RowDefinition Height="Auto"/>
+                            </Grid.RowDefinitions>
+
+                            <DataGrid Grid.Row="0"
+                                      ItemsSource="{Binding PopularRoutes}"
+                                      AutoGenerateColumns="False" IsReadOnly="True"
+                                      CanUserAddRows="False"
+                                      HeadersVisibility="Column">
+                                <DataGrid.Columns>
+                                    <DataGridTextColumn Header="Направление" Binding="{Binding RouteName}" Width="*"/>
+                                    <DataGridTextColumn Header="Продано билетов" Binding="{Binding TicketsSold}" Width="140"/>
+                                    <DataGridTextColumn Header="Выручка" Binding="{Binding TotalRevenue, StringFormat={}{0:N0} ₽}" Width="140"/>
+                                    <DataGridTextColumn Header="Средняя цена" Binding="{Binding AverageTicketPrice, StringFormat={}{0:N0} ₽}" Width="140"/>
+                                </DataGrid.Columns>
+                            </DataGrid>
+
+                            <Button Grid.Row="1"
+                                    Content="Экспорт в Excel"
+                                    Background="#1F7A1F" Foreground="White"
+                                    BorderThickness="0" Padding="12,5" Cursor="Hand"
+                                    HorizontalAlignment="Left" Margin="0,10,0,0"
+                                    Command="{Binding ExportPopularRoutesCommand}"/>
+                        </Grid>
+                    </TabItem>
+
+                    <!-- Вкладка 2: Загрузка по типам ВС -->
+                    <TabItem Header="Загрузка рейсов по типам ВС">
+                        <Grid Margin="10">
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="*"/>
+                                <RowDefinition Height="Auto"/>
+                            </Grid.RowDefinitions>
+
+                            <DataGrid Grid.Row="0"
+                                      ItemsSource="{Binding AircraftLoad}"
+                                      AutoGenerateColumns="False" IsReadOnly="True"
+                                      CanUserAddRows="False"
+                                      HeadersVisibility="Column">
+                                <DataGrid.Columns>
+                                    <DataGridTextColumn Header="Тип ВС" Binding="{Binding AircraftTypeName}" Width="*"/>
+                                    <DataGridTextColumn Header="Кол-во рейсов" Binding="{Binding FlightsCount}" Width="140"/>
+                                    <DataGridTextColumn Header="Суммарная вместимость" Binding="{Binding TotalCapacity}" Width="170"/>
+                                    <DataGridTextColumn Header="Средняя загрузка, %" Binding="{Binding AverageLoadPercent, StringFormat={}{0:N2} %}" Width="160"/>
+                                </DataGrid.Columns>
+                            </DataGrid>
+
+                            <Button Grid.Row="1"
+                                    Content="Экспорт в Excel"
+                                    Background="#1F7A1F" Foreground="White"
+                                    BorderThickness="0" Padding="12,5" Cursor="Hand"
+                                    HorizontalAlignment="Left" Margin="0,10,0,0"
+                                    Command="{Binding ExportAircraftLoadCommand}"/>
+                        </Grid>
+                    </TabItem>
+                </TabControl>
+
+                <!-- Назад -->
+                <Button Content="← Назад"
+                        Background="White"
+                        BorderBrush="{StaticResource NavyBrush}"
+                        BorderThickness="1"
+                        Foreground="{StaticResource NavyBrush}"
+                        Padding="12,5" FontWeight="SemiBold"
+                        HorizontalAlignment="Left" Cursor="Hand"
+                        Margin="0,14,0,0"
+                        Command="{Binding BackCommand}"/>
+            </StackPanel>
+        </Border>
+    </ScrollViewer>
+</Window>

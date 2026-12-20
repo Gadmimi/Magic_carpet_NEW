@@ -9,6 +9,13 @@ namespace Interfaces.Services
 {
     public interface IReportService
     {
-        List<Report> GetAircraftSalesSummary(int airportId);
+        List<PopularRouteReport> GetPopularRoutes(int year, int month);
+        List<SalesByClassReportDto> GetSalesByClass(int year, int month);
+
+        List<AircraftLoadReportDto> GetAircraftLoadReport(int year, int month);
+
+        string ExportPopularRoutes(int year, int month, string filePath);
+        string ExportSalesByClass(int year, int month, string filePath);
+        string ExportAircraftLoad(int year, int month, string filePath);
     }
 }
