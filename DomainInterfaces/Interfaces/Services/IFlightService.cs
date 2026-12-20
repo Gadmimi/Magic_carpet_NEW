@@ -1,9 +1,5 @@
 ﻿using Interfaces.Models;
-using System;
 using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
 
 namespace Interfaces.Services
 {
@@ -20,5 +16,13 @@ namespace Interfaces.Services
         void CreateFlight(FlightCreateDTO dto);
         void UpdateFlight(FlightCreateDTO dto);
         void DeleteFlight(int id);
+
+        int PurchaseTicket(
+            int flightId,
+            int userId,
+            int? seatId,
+            string fullName,
+            string passport,
+            decimal finalPrice);
     }
 }
