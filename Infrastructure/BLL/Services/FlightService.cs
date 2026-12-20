@@ -5,6 +5,8 @@ using Interfaces.Services;
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Text;
+using System.Threading.Tasks;
 
 namespace BLL.Services
 {
@@ -20,14 +22,20 @@ namespace BLL.Services
         public List<FlightDTO> GetAllFlights()
         {
             var list = _db.Flights.GetList();
+
             return list.Select(f => new FlightDTO
             {
                 IdFlights = f.id_flights,
-                DepartureAirpot = f.airports1 != null ? f.airports1.city : "",
-                ArrivalAirport = f.airports != null ? f.airports.city : "",
+                //RouteInfo = (f.airports1 != null ? f.airports1.city : "?")
+                          //  + " → " + (f.airports != null ? f.airports.city : "?")
+                          //  + " (" + f.departure_time.ToString("dd.MM HH:mm") + ")",
+                BasePrice = f.base_price,
                 DepartureTime = f.departure_time,
                 ArrivalTime = f.arrival_time,
-                BasePrice = f.base_price
+                //Status = f.status,
+                //AircraftName = (f.aircrafts != null && f.aircrafts.aircraft_types != null)
+                   // ? f.aircrafts.aircraft_types.name_of_aircraft_types + " / " + f.aircrafts.board_number
+                  //  : ""
             }).ToList();
         }
 
@@ -38,6 +46,7 @@ namespace BLL.Services
                 return new List<SeatDTO>();
 
             int typeId = flight.aircrafts.id_aircraft_types;
+
             var taken = _db.Tickets.GetList()
                 .Where(t => t.id_flights == flightId)
                 .Select(t => t.id_seats)
@@ -84,6 +93,7 @@ namespace BLL.Services
                 {
                     IdAirports = a.id_airports,
                     AirportCode = a.airport_code,
+                    //AirportName = a.airport_name,
                     City = a.city
                 }).ToList();
         }
@@ -109,6 +119,7 @@ namespace BLL.Services
         {
             var f = _db.Flights.GetItem(id);
             if (f == null) return null;
+
             return new FlightCreateDTO
             {
                 IdFlights = f.id_flights,
@@ -141,6 +152,7 @@ namespace BLL.Services
         {
             var fl = _db.Flights.GetItem(dto.IdFlights);
             if (fl == null) return;
+
             fl.id_departure_airport = dto.IdDepartureAirport;
             fl.id_arrival_airport = dto.IdArrivalAirport;
             fl.id_aircrafts = dto.IdAircrafts;
@@ -148,6 +160,7 @@ namespace BLL.Services
             fl.arrival_time = dto.ArrivalTime;
             fl.status = dto.Status;
             fl.base_price = dto.BasePrice;
+
             _db.Flights.Update(fl);
             _db.Save();
         }
@@ -156,76 +169,6 @@ namespace BLL.Services
         {
             _db.Flights.Delete(id);
             _db.Save();
-        }
-
-        public int PurchaseTicket(
-            int flightId,
-            int userId,
-            int? seatId,
-            string fullName,
-            string passport,
-            decimal finalPrice)
-        {
-            var flight = _db.Flights.GetItem(flightId);
-            if (flight == null)
-                throw new InvalidOperationException("Выбранный рейс не найден.");
-
-            int resolvedSeatId;
-            if (seatId.HasValue)
-            {
-                var takenSeatIds = _db.Tickets.GetList()
-                    .Where(t => t.id_flights == flightId && t.id_seats != null)
-                    .Select(t => t.id_seats)
-                    .ToList();
-
-                if (takenSeatIds.Contains(seatId.Value))
-                    throw new InvalidOperationException("Выбранное место уже занято. Пожалуйста, выберите другое.");
-
-                resolvedSeatId = seatId.Value;
-            }
-            else
-            {
-                var freeSeat = GetSeatsForFlight(flightId).FirstOrDefault();
-                if (freeSeat == null)
-                    throw new InvalidOperationException("На этом рейсе не осталось свободных мест.");
-
-                resolvedSeatId = freeSeat.IdSeats;
-            }
-
-            var existingPassenger = _db.Passengers.GetList()
-                .FirstOrDefault(p => string.Equals(p.passport, passport.Trim(), StringComparison.OrdinalIgnoreCase));
-
-            int passengerId;
-            if (existingPassenger != null)
-            {
-                passengerId = existingPassenger.id_passengers;
-            }
-            else
-            {
-                var newPassenger = new passengers
-                {
-                    full_name = fullName.Trim(),
-                    passport = passport.Trim()
-                };
-                _db.Passengers.Create(newPassenger);
-                _db.Save();
-                passengerId = newPassenger.id_passengers;
-            }
-
-            var ticket = new tickets
-            {
-                id_flights = flightId,
-                id_passengers = passengerId,
-                id_users = userId,
-                id_seats = resolvedSeatId,
-                final_price = finalPrice,
-                purchase_date = DateTime.Now
-            };
-
-            _db.Tickets.Create(ticket);
-            _db.Save();
-
-            return ticket.id_tickets;
         }
     }
 }

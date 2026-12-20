@@ -2,7 +2,6 @@
 using Ninject;
 using Interfaces.Services;
 using BLL;
-using Magic_carpet.View;
 
 namespace Magic_carpet
 {
