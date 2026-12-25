@@ -16,6 +16,8 @@ namespace Magic_carpet.ViewModels
             set { _cardNumber = value; OnPropertyChanged(); }
         }
 
+
+
         public string ExpiryDate
         {
             get => _expiryDate;

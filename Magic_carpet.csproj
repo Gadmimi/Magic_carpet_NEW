@@ -123,6 +123,7 @@
     </ApplicationDefinition>
     <Compile Include="ViewModels\AdminViewModel.cs" />
     <Compile Include="ViewModels\BuyTicketViewModel.cs" />
+    <Compile Include="ViewModels\ChartBarModel.cs" />
     <Compile Include="ViewModels\MainWindowViewModel.cs" />
     <Compile Include="ViewModels\PaymentController.cs" />
     <Compile Include="ViewModels\RelayCommand.cs" />

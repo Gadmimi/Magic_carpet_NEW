@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Collections.ObjectModel;
+using System.Collections.Generic;
 using System.ComponentModel;
 using System.Linq;
 using System.Runtime.CompilerServices;
@@ -43,10 +44,16 @@ namespace Magic_carpet.ViewModels
         public RelayCommand ExportAircraftLoadCommand { get; }
         public RelayCommand BackCommand { get; }
 
+        public ObservableCollection<ChartBarModel> ChartBars { get; set; }
+            = new ObservableCollection<ChartBarModel>();
+
+        private const double ChartMaxHeight = 160;
+
         public AdminViewModel(IReportService reportService, Action closeAction)
         {
             _reportService = reportService ?? throw new ArgumentNullException(nameof(reportService));
             _closeAction = closeAction;
+
 
             for (int y = DateTime.Now.Year - 3; y <= DateTime.Now.Year + 1; y++)
                 Years.Add(y);
@@ -77,12 +84,58 @@ namespace Magic_carpet.ViewModels
                 AircraftLoad.Clear();
                 foreach (var l in load)
                     AircraftLoad.Add(l);
+
+                BuildChart();
             }
             catch (Exception ex)
             {
                 MessageBox.Show($"Ошибка при формировании отчётов: {ex.Message}",
                     "Ошибка", MessageBoxButton.OK, MessageBoxImage.Warning);
             }
+        }
+
+        private void BuildChart()
+        {
+            ChartBars.Clear();
+
+            var top = PopularRoutes
+                .OrderByDescending(r => r.TicketsSold)
+                .Take(6)
+                .ToList();
+
+            if (top.Count == 0)
+                return;
+
+            double max = top.Max(r => (double)r.TicketsSold);
+            if (max <= 0) max = 1;
+
+            foreach (var r in top)
+            {
+                double h = Math.Round((double)r.TicketsSold / max * ChartMaxHeight, 1);
+
+                ChartBars.Add(new ChartBarModel
+                {
+                    Label = ShortenRoute(r.RouteName),
+                    Value = (double)r.TicketsSold,
+                    Height = h,
+                    ValueText = r.TicketsSold.ToString(),
+                    Tooltip = $"{r.RouteName}\nБилетов: {r.TicketsSold}\nВыручка: {r.TotalRevenue:N0} ₽"
+                });
+            }
+        }
+
+        private string ShortenRoute(string route)
+        {
+            if (string.IsNullOrWhiteSpace(route)) return "";
+            var parts = route.Split(new[] { '-', '–', '—' }, StringSplitOptions.RemoveEmptyEntries);
+            if (parts.Length == 2)
+            {
+                string a = parts[0].Trim();
+                string b = parts[1].Trim();
+                if (b.Length > 8) b = b.Substring(0, 6) + ".";
+                return $"{a} - {b}";
+            }
+            return route.Length > 16 ? route.Substring(0, 15) + "…" : route;
         }
 
         private void ExportPopularRoutes()
