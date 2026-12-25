@@ -44,14 +44,16 @@ namespace BLL.Services
                 .ToList();
 
             return _db.Seats.GetList()
-                .Where(s => s.id_aircraft_types == typeId && !taken.Contains(s.id_seats))
+                .Where(s => s.id_aircraft_types == typeId)
                 .Select(s => new SeatDTO
                 {
                     IdSeats = s.id_seats,
                     SeatNumber = s.seat_number + " (" + s.class_type + ")",
                     ClassType = s.class_type,
-                    ExtraFee = s.extra_fee ?? 0
-                }).ToList();
+                    ExtraFee = s.extra_fee ?? 0,
+                    IsTaken = taken.Contains(s.id_seats)
+                })
+                .ToList();
         }
 
         public List<UserDTO> GetUsers()
@@ -226,6 +228,25 @@ namespace BLL.Services
             _db.Save();
 
             return ticket.id_tickets;
+        }
+
+        public List<string> GetAvailableClassesForFlight(int flightId)
+        {
+            var flight = _db.Flights.GetItem(flightId);
+            if (flight == null || flight.aircrafts == null)
+                return new List<string>();
+
+            int typeId = flight.aircrafts.id_aircraft_types;
+            var taken = _db.Tickets.GetList()
+                .Where(t => t.id_flights == flightId)
+                .Select(t => t.id_seats)
+                .ToList();
+
+            return _db.Seats.GetList()
+                .Where(s => s.id_aircraft_types == typeId && !taken.Contains(s.id_seats))
+                .Select(s => s.class_type)
+                .Distinct()
+                .ToList();
         }
     }
 }

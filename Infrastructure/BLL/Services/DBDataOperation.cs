@@ -178,5 +178,26 @@ namespace BLL.Services
                 BasePrice = f.base_price
             };
         }
+        public List<string> GetAvailableClassesForFlight(int flightId)
+        {
+            var flight = db.flights
+                .Include("aircrafts")
+                .FirstOrDefault(f => f.id_flights == flightId);
+
+            if (flight == null) return new List<string>();
+
+            int typeId = flight.aircrafts.id_aircraft_types;
+
+            var takenSeats = db.tickets
+                .Where(t => t.id_flights == flightId)
+                .Select(t => t.id_seats)
+                .ToList();
+
+            return db.seats
+                .Where(s => s.id_aircraft_types == typeId && !takenSeats.Contains(s.id_seats))
+                .Select(s => s.class_type)
+                .Distinct()
+                .ToList();
+        }
     }
 }

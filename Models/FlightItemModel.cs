@@ -76,5 +76,9 @@ namespace Magic_carpet.Models
             if (PropertyChanged != null)
                 PropertyChanged(this, new PropertyChangedEventArgs(prop));
         }
+
+        public bool IsEconomyAvailable { get; set; } = true;
+        public bool IsComfortAvailable { get; set; } = true;
+        public bool IsBusinessAvailable { get; set; } = true;
     }
 }

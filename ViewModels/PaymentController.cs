@@ -7,7 +7,6 @@ namespace Magic_carpet.ViewModels
     public class PaymentController : INotifyPropertyChanged
     {
         private string _cardNumber = "4276 5500 1928 8842";
-        private string _cardHolder = "ALISA GALYAGINA";
         private string _expiryDate = "09/29";
         private string _cvc = "734";
 
@@ -15,12 +14,6 @@ namespace Magic_carpet.ViewModels
         {
             get => _cardNumber;
             set { _cardNumber = value; OnPropertyChanged(); }
-        }
-
-        public string CardHolder
-        {
-            get => _cardHolder;
-            set { _cardHolder = value; OnPropertyChanged(); }
         }
 
         public string ExpiryDate

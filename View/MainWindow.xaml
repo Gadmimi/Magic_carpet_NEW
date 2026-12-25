@@ -247,6 +247,7 @@
 
                                         <UniformGrid Grid.Row="3" Columns="3" VerticalAlignment="Bottom">
                                             <Button Margin="0,0,4,0" Padding="5,6" Background="#FAFAFA" BorderBrush="#D1D5DB" BorderThickness="1" Cursor="Hand"
+                                                    IsEnabled="{Binding IsEconomyAvailable}"
                                                     Command="{Binding DataContext.BuyEconomyCommand, RelativeSource={RelativeSource AncestorType=Window}}"
                                                     CommandParameter="{Binding}">
                                                 <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
@@ -256,6 +257,7 @@
                                             </Button>
 
                                             <Button Margin="2,0,2,0" Padding="5,6" Background="#FAFAFA" BorderBrush="#D1D5DB" BorderThickness="1" Cursor="Hand"
+                                                    IsEnabled="{Binding IsComfortAvailable}"
                                                     Command="{Binding DataContext.BuyComfortCommand, RelativeSource={RelativeSource AncestorType=Window}}"
                                                     CommandParameter="{Binding}">
                                                 <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
@@ -265,6 +267,7 @@
                                             </Button>
 
                                             <Button Margin="4,0,0,0" Padding="5,6" Background="#FAFAFA" BorderBrush="#D1D5DB" BorderThickness="1" Cursor="Hand"
+                                                    IsEnabled="{Binding IsBusinessAvailable}"
                                                     Command="{Binding DataContext.BuyBusinessCommand, RelativeSource={RelativeSource AncestorType=Window}}"
                                                     CommandParameter="{Binding}">
                                                 <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">

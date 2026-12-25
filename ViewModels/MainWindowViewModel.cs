@@ -1,11 +1,11 @@
-﻿using System;
+﻿using Interfaces.Services;
+using Magic_carpet.Models;
+using System;
 using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Linq;
 using System.Runtime.CompilerServices;
 using System.Windows;
-using Interfaces.Services;
-using Magic_carpet.Models;
 
 namespace Magic_carpet.ViewModels
 {
@@ -131,7 +131,7 @@ namespace Magic_carpet.ViewModels
 
             BuyEconomyCommand = new RelayCommand(obj =>
             {
-                if (obj is FlightItemModel flight)
+                if (obj is FlightItemModel flight && flight.IsEconomyAvailable)
                 {
                     SelectedFlight = flight;
                     OpenBuyWindow(flight, "Эконом", 1.0m);
@@ -140,7 +140,7 @@ namespace Magic_carpet.ViewModels
 
             BuyComfortCommand = new RelayCommand(obj =>
             {
-                if (obj is FlightItemModel flight)
+                if (obj is FlightItemModel flight && flight.IsComfortAvailable)
                 {
                     SelectedFlight = flight;
                     OpenBuyWindow(flight, "Комфорт", 1.3m);
@@ -149,7 +149,7 @@ namespace Magic_carpet.ViewModels
 
             BuyBusinessCommand = new RelayCommand(obj =>
             {
-                if (obj is FlightItemModel flight)
+                if (obj is FlightItemModel flight && flight.IsBusinessAvailable)
                 {
                     SelectedFlight = flight;
                     OpenBuyWindow(flight, "Бизнес", 1.8m);
@@ -159,6 +159,7 @@ namespace Magic_carpet.ViewModels
 
         private void OpenBuyWindow(FlightItemModel flight, string tariffName, decimal multiplier)
         {
+            var main = Application.Current?.MainWindow;
             var win = new View.BuyTicketWindow(
                 _flightService,
                 flight,
@@ -166,15 +167,22 @@ namespace Magic_carpet.ViewModels
                 tariffName,
                 multiplier);
 
-            if (Application.Current?.MainWindow != null && Application.Current.MainWindow != win)
+            if (main != null && main != win)
             {
-                win.Owner = Application.Current.MainWindow;
+                win.Owner = main;
+                main.Hide();
             }
 
-            if (win.ShowDialog() == true)
+            try
             {
-                LoadFlights(isSearchTriggered: IsFilteredMode);
+                win.ShowDialog();
             }
+            finally
+            {
+                if (main != null) main.Show();
+            }
+
+            LoadFlights(isSearchTriggered: IsFilteredMode);
         }
 
         private void OpenUserMode()
@@ -272,7 +280,16 @@ namespace Magic_carpet.ViewModels
                     .Take(6)
                     .Select(f =>
                     {
+                        var classes = _flightService.GetAvailableClassesForFlight(f.IdFlights)
+                            .Select(c => c.Trim().ToLowerInvariant())
+                            .ToList();
+
+                        bool isEconomy = classes.Any(c => c.Contains("эконом") || c.Contains("economy"));
+                        bool isComfort = classes.Any(c => c.Contains("комфорт") || c.Contains("comfort"));
+                        bool isBusiness = classes.Any(c => c.Contains("бизнес") || c.Contains("business"));
+
                         decimal baseSum = f.BasePrice * SelectedPassengersCount;
+
                         return new FlightItemModel
                         {
                             IdFlights = f.IdFlights,
@@ -283,7 +300,10 @@ namespace Magic_carpet.ViewModels
                             BasePrice = f.BasePrice,
                             EconomyPriceText = $"{Math.Round(baseSum):N0} ₽",
                             ComfortPriceText = $"{Math.Round(baseSum * 1.3m):N0} ₽",
-                            BusinessPriceText = $"{Math.Round(baseSum * 1.8m):N0} ₽"
+                            BusinessPriceText = $"{Math.Round(baseSum * 1.8m):N0} ₽",
+                            IsEconomyAvailable = isEconomy,
+                            IsComfortAvailable = isComfort,
+                            IsBusinessAvailable = isBusiness
                         };
                     })
                     .ToList();

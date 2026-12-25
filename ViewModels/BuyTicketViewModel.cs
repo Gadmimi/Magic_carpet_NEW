@@ -29,7 +29,19 @@ namespace Magic_carpet.ViewModels
             set { _isSelected = value; OnPropertyChanged(); }
         }
 
-        public string PriceBadgeText => ExtraFee > 0 ? $"+{ExtraFee:N0} ₽" : "Без доплаты";
+        public string PriceBadgeText => ExtraFee > 0 ? $"+{ExtraFee:N0}" : "";
+        public string ClassBadgeText
+        {
+            get
+            {
+                if (string.IsNullOrWhiteSpace(ClassType)) return "";
+                var c = ClassType.Trim().ToLowerInvariant();
+                if (c.Contains("бизнес")) return "Бизнес";
+                if (c.Contains("комфорт")) return "Комфорт";
+                if (c.Contains("эконом")) return "Эконом";
+                return ClassType;
+            }
+        }
 
         public event PropertyChangedEventHandler PropertyChanged;
         public void OnPropertyChanged([CallerMemberName] string prop = "")
@@ -43,6 +55,40 @@ namespace Magic_carpet.ViewModels
         public int RowNumber { get; set; }
         public ObservableCollection<SeatSlotModel> LeftSeats { get; set; } = new ObservableCollection<SeatSlotModel>();
         public ObservableCollection<SeatSlotModel> RightSeats { get; set; } = new ObservableCollection<SeatSlotModel>();
+    }
+
+    public class PassengerInputModel : INotifyPropertyChanged
+    {
+        public int Index { get; set; }
+
+        private string _lastName;
+        public string LastName { get => _lastName; set { _lastName = value; OnPropertyChanged(); OnPropertyChanged(nameof(FullName)); } }
+
+        private string _firstName;
+        public string FirstName { get => _firstName; set { _firstName = value; OnPropertyChanged(); OnPropertyChanged(nameof(FullName)); } }
+
+        private string _patronymic;
+        public string Patronymic { get => _patronymic; set { _patronymic = value; OnPropertyChanged(); OnPropertyChanged(nameof(FullName)); } }
+
+        private string _passportData;
+        public string PassportData { get => _passportData; set { _passportData = value; OnPropertyChanged(); } }
+
+        public string FullName => string.Join(" ",
+            new[] { LastName?.Trim(), FirstName?.Trim(), Patronymic?.Trim() }
+                .Where(s => !string.IsNullOrWhiteSpace(s)));
+
+        private SeatSlotModel _selectedSeat;
+        public SeatSlotModel SelectedSeat
+        {
+            get => _selectedSeat;
+            set { _selectedSeat = value; OnPropertyChanged(); }
+        }
+
+        public event PropertyChangedEventHandler PropertyChanged;
+        public void OnPropertyChanged([CallerMemberName] string prop = "")
+        {
+            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(prop));
+        }
     }
 
     public class BuyTicketViewModel : INotifyPropertyChanged
@@ -59,17 +105,20 @@ namespace Magic_carpet.ViewModels
 
         public ObservableCollection<SeatRowModel> CabinRows { get; } = new ObservableCollection<SeatRowModel>();
         public ObservableCollection<UserDTO> Users { get; } = new ObservableCollection<UserDTO>();
+        public ObservableCollection<PassengerInputModel> Passengers { get; } = new ObservableCollection<PassengerInputModel>();
 
         private UserDTO _selectedUser;
         public UserDTO SelectedUser
         {
             get => _selectedUser;
-            set
-            {
-                _selectedUser = value;
-                OnPropertyChanged();
-                RecalculatePrice();
-            }
+            set { _selectedUser = value; OnPropertyChanged(); RecalculatePrice(); }
+        }
+
+        private int _activePassengerIndex;
+        public int ActivePassengerIndex
+        {
+            get => _activePassengerIndex;
+            set { _activePassengerIndex = value; OnPropertyChanged(); }
         }
 
         private bool _isSelectSeatEnabled;
@@ -79,64 +128,10 @@ namespace Magic_carpet.ViewModels
             set
             {
                 _isSelectSeatEnabled = value;
-                if (!_isSelectSeatEnabled)
-                {
-                    ClearSeatSelection();
-                }
+                if (!_isSelectSeatEnabled) ClearSeatSelection();
                 OnPropertyChanged();
                 RecalculatePrice();
             }
-        }
-
-        private SeatSlotModel _selectedSeat;
-        public SeatSlotModel SelectedSeat
-        {
-            get => _selectedSeat;
-            set
-            {
-                if (_selectedSeat != null)
-                    _selectedSeat.IsSelected = false;
-
-                _selectedSeat = value;
-
-                if (_selectedSeat != null)
-                    _selectedSeat.IsSelected = true;
-
-                OnPropertyChanged();
-                RecalculatePrice();
-            }
-        }
-
-        private string _lastName;
-        public string LastName
-        {
-            get => _lastName;
-            set { _lastName = value; OnPropertyChanged(); UpdateOrderSummary(); }
-        }
-
-        private string _firstName;
-        public string FirstName
-        {
-            get => _firstName;
-            set { _firstName = value; OnPropertyChanged(); UpdateOrderSummary(); }
-        }
-
-        private string _patronymic;
-        public string Patronymic
-        {
-            get => _patronymic;
-            set { _patronymic = value; OnPropertyChanged(); UpdateOrderSummary(); }
-        }
-
-        public string PassengerFullName => string.Join(" ",
-            new[] { LastName?.Trim(), FirstName?.Trim(), Patronymic?.Trim() }
-                .Where(s => !string.IsNullOrWhiteSpace(s)));
-
-        private string _passportData;
-        public string PassportData
-        {
-            get => _passportData;
-            set { _passportData = value; OnPropertyChanged(); UpdateOrderSummary(); }
         }
 
         private decimal _seatExtraFeeTotal;
@@ -195,14 +190,68 @@ namespace Magic_carpet.ViewModels
             SelectSeatCommand = new RelayCommand(obj =>
             {
                 if (obj is SeatSlotModel slot && slot.IsAvailable)
-                {
-                    SelectedSeat = slot;
-                }
+                    ToggleSeatSelection(slot);
             });
 
             ConfirmAndPayCommand = new RelayCommand(obj => ConfirmAndPay());
 
             LoadUsersAndCabin();
+            BuildPassengers();
+            RecalculatePrice();
+        }
+
+        private void BuildPassengers()
+        {
+            Passengers.Clear();
+
+  
+            var presets = new[]
+            {
+                new { L = "Иванов", F = "Иван", P = "Иванович", Pass = "4501 123456" },
+                new { L = "Петрова", F = "Анна", P = "Сергеевна", Pass = "4502 654321" },
+                new { L = "Сидоров", F = "Пётр", P = "Алексеевич", Pass = "4503 789012" },
+                new { L = "Кузнецова", F = "Мария", P = "Дмитриевна", Pass = "4504 345678" }
+            };
+
+            for (int i = 0; i < PassengersCount; i++)
+            {
+                var p = presets[i % presets.Length];
+                Passengers.Add(new PassengerInputModel
+                {
+                    Index = i + 1,
+                    LastName = p.L,
+                    FirstName = p.F,
+                    Patronymic = p.P,
+                    PassportData = p.Pass
+                });
+            }
+
+            ActivePassengerIndex = 0;
+        }
+
+        private void ToggleSeatSelection(SeatSlotModel slot)
+        {
+            var owner = Passengers.FirstOrDefault(p => p.SelectedSeat == slot);
+            if (owner != null)
+            {
+                owner.SelectedSeat = null;
+                slot.IsSelected = false;
+                RecalculatePrice();
+                return;
+            }
+
+            var target = Passengers.FirstOrDefault(p => p.Index == ActivePassengerIndex + 1 && p.SelectedSeat == null)
+                         ?? Passengers.FirstOrDefault(p => p.SelectedSeat == null);
+
+            if (target == null)
+            {
+                target = Passengers.FirstOrDefault(p => p.Index == ActivePassengerIndex + 1) ?? Passengers.Last();
+                if (target.SelectedSeat != null)
+                    target.SelectedSeat.IsSelected = false;
+            }
+
+            slot.IsSelected = true;
+            target.SelectedSeat = slot;
             RecalculatePrice();
         }
 
@@ -213,24 +262,20 @@ namespace Magic_carpet.ViewModels
                 foreach (var s in row.LeftSeats) s.IsSelected = false;
                 foreach (var s in row.RightSeats) s.IsSelected = false;
             }
-            _selectedSeat = null;
-            OnPropertyChanged(nameof(SelectedSeat));
+            foreach (var p in Passengers) p.SelectedSeat = null;
+            RecalculatePrice();
         }
 
         private bool IsSeatAllowedForTariff(string classType)
         {
-            if (string.IsNullOrWhiteSpace(classType))
-                return true;
-
+            if (string.IsNullOrWhiteSpace(classType)) return true;
             string normalizedClass = classType.Trim().ToLowerInvariant();
             string normalizedTariff = SelectedTariffName.Trim().ToLowerInvariant();
 
             if (normalizedTariff.Contains("эконом"))
                 return normalizedClass.Contains("эконом") || normalizedClass.Contains("economy");
-
             if (normalizedTariff.Contains("комфорт"))
                 return normalizedClass.Contains("комфорт") || normalizedClass.Contains("comfort");
-
             if (normalizedTariff.Contains("бизнес"))
                 return normalizedClass.Contains("бизнес") || normalizedClass.Contains("business");
 
@@ -243,73 +288,61 @@ namespace Magic_carpet.ViewModels
             {
                 var users = _flightService.GetUsers();
                 Users.Clear();
-                foreach (var u in users)
-                {
-                    Users.Add(u);
-                }
+                foreach (var u in users) Users.Add(u);
                 SelectedUser = Users.FirstOrDefault();
 
-                var freeSeatsFromDb = _flightService.GetSeatsForFlight(Flight.IdFlights) ?? new System.Collections.Generic.List<SeatDTO>();
-                var matchingFreeSeats = freeSeatsFromDb
+                var allSeatsFromDb = _flightService.GetSeatsForFlight(Flight.IdFlights)
+                                     ?? new System.Collections.Generic.List<SeatDTO>();
+
+                var matching = allSeatsFromDb
                     .Where(s => IsSeatAllowedForTariff(s.ClassType))
+                    .ToList();
+
+                var parsed = matching
+                    .Select(s => new
+                    {
+                        Seat = s,
+                        Row = ParseRowNumber(s.SeatNumber),
+                        Col = ParseColumnLetter(s.SeatNumber)
+                    })
+                    .Where(x => x.Row > 0 && !string.IsNullOrEmpty(x.Col))
+                    .OrderBy(x => x.Row)
+                    .ThenBy(x => x.Col)
                     .ToList();
 
                 CabinRows.Clear();
 
-                // Простая вертикальная схема салона: 3 ряда по 4 места (2 слева у окна, 2 справа у окна)
-                string[] leftCols = { "A", "B" };
-                string[] rightCols = { "C", "D" };
-                decimal[] rowExtraFees = { 800m, 400m, 0m };
-
-                for (int rowIndex = 0; rowIndex < 3; rowIndex++)
+                if (parsed.Count == 0)
                 {
-                    int rowNum = rowIndex + 1;
-                    decimal feeForRow = rowExtraFees[rowIndex];
+                    CabinRows.Add(new SeatRowModel { RowNumber = 1 });
+                    return;
+                }
 
-                    var rowModel = new SeatRowModel { RowNumber = rowNum };
+                foreach (var group in parsed.GroupBy(x => x.Row).OrderBy(g => g.Key))
+                {
+                    var rowModel = new SeatRowModel { RowNumber = group.Key };
+                    var cols = group.OrderBy(x => x.Col).ToList();
+                    int leftCount = cols.Count / 2;
 
-                    foreach (var col in leftCols)
+                    for (int i = 0; i < cols.Count; i++)
                     {
-                        var dbSeat = matchingFreeSeats.FirstOrDefault();
-                        if (dbSeat != null) matchingFreeSeats.Remove(dbSeat);
-
-                        string label = $"{rowNum}{col}";
-                        bool available = dbSeat != null;
-                        decimal fee = dbSeat != null && dbSeat.ExtraFee > 0 ? dbSeat.ExtraFee : feeForRow;
-
-                        rowModel.LeftSeats.Add(new SeatSlotModel
+                        var item = cols[i];
+                        var slot = new SeatSlotModel
                         {
-                            IdSeats = dbSeat?.IdSeats ?? 0,
-                            RowNumber = rowNum,
-                            ColumnLetter = col,
-                            SeatLabel = label,
-                            FullSeatText = dbSeat?.SeatNumber ?? $"{label} ({SelectedTariffName})",
-                            ClassType = dbSeat?.ClassType ?? SelectedTariffName,
-                            ExtraFee = available ? fee : 0m,
-                            IsAvailable = available
-                        });
-                    }
+                            IdSeats = item.Seat.IdSeats,
+                            RowNumber = group.Key,
+                            ColumnLetter = item.Col,
+                            SeatLabel = group.Key + item.Col,
+                            FullSeatText = item.Seat.SeatNumber,
+                            ClassType = item.Seat.ClassType,
+                            ExtraFee = item.Seat.ExtraFee,
+                            IsAvailable = !item.Seat.IsTaken   
+                        };
 
-                    foreach (var col in rightCols)
-                    {
-                        var dbSeat = matchingFreeSeats.FirstOrDefault();
-                        if (dbSeat != null) matchingFreeSeats.Remove(dbSeat);
-
-                        string label = $"{rowNum}{col}";
-                        bool available = dbSeat != null;
-                        decimal fee = dbSeat != null && dbSeat.ExtraFee > 0 ? dbSeat.ExtraFee : feeForRow;
-
-                        rowModel.RightSeats.Add(new SeatSlotModel
-                        {
-                            IdSeats = dbSeat?.IdSeats ?? 0,
-                            RowNumber = rowNum,
-                            ColumnLetter = col,
-                            SeatLabel = label,
-                            FullSeatText = dbSeat?.SeatNumber ?? $"{label} ({SelectedTariffName})",
-                            ClassType = dbSeat?.ClassType ?? SelectedTariffName,
-                            ExtraFee = available ? fee : 0m,
-                            IsAvailable = available
-                        });
+                        if (i < leftCount)
+                            rowModel.LeftSeats.Add(slot);
+                        else
+                            rowModel.RightSeats.Add(slot);
                     }
 
                     CabinRows.Add(rowModel);
@@ -317,19 +350,38 @@ namespace Magic_carpet.ViewModels
             }
             catch (Exception ex)
             {
-                StatusMessage = $"Ошибка загрузки схемы салона/пользователей: {ex.Message}";
+                StatusMessage = $"Ошибка загрузки схемы салона: {ex.Message}";
             }
+        }
+
+        private int ParseRowNumber(string seatNumber)
+        {
+            if (string.IsNullOrWhiteSpace(seatNumber)) return 0;
+            int i = 0;
+            while (i < seatNumber.Length && char.IsDigit(seatNumber[i])) i++;
+            if (i == 0) return 0;
+            int.TryParse(seatNumber.Substring(0, i), out int row);
+            return row;
+        }
+
+        private string ParseColumnLetter(string seatNumber)
+        {
+            if (string.IsNullOrWhiteSpace(seatNumber)) return "";
+            int i = 0;
+            while (i < seatNumber.Length && char.IsDigit(seatNumber[i])) i++;
+            if (i >= seatNumber.Length) return "";
+            return seatNumber.Substring(i, 1).ToUpperInvariant();
         }
 
         private void RecalculatePrice()
         {
             decimal baseFlightCost = Flight.BasePrice * TariffMultiplier * PassengersCount;
 
-            decimal perSeatFee = (IsSelectSeatEnabled && SelectedSeat != null)
-                ? SelectedSeat.ExtraFee
-                : 0m;
-            SeatExtraFeeTotal = perSeatFee * PassengersCount;
+            decimal seatFees = Passengers
+                .Where(p => p.SelectedSeat != null)
+                .Sum(p => p.SelectedSeat.ExtraFee);
 
+            SeatExtraFeeTotal = seatFees;
             decimal subtotal = baseFlightCost + SeatExtraFeeTotal;
 
             bool isTenthFlight = false;
@@ -346,11 +398,14 @@ namespace Magic_carpet.ViewModels
 
         private void UpdateOrderSummary()
         {
-            string seatInfo = (IsSelectSeatEnabled && SelectedSeat != null)
-                ? $"{SelectedSeat.SeatLabel} ({SelectedTariffName}, доплата {SelectedSeat.ExtraFee:N0} ₽)"
-                : "Без выбора места";
+            var seatList = Passengers
+                .Where(p => p.SelectedSeat != null)
+                .Select(p => $"{p.Index}. {p.FullName}: {p.SelectedSeat.SeatLabel} ({p.SelectedSeat.ClassBadgeText}, +{p.SelectedSeat.ExtraFee:N0} ₽)")
+                .ToList();
 
-            string passengerText = string.IsNullOrWhiteSpace(PassengerFullName) ? "не указано" : PassengerFullName;
+            string seatsText = seatList.Count > 0
+                ? string.Join("\n", seatList)
+                : "Без выбора места";
 
             string discountInfo = DiscountAmount > 0
                 ? $"Скидка лояльности (10-й полёт): -{DiscountAmount:N0} ₽\n"
@@ -358,8 +413,8 @@ namespace Magic_carpet.ViewModels
 
             OrderSummaryText =
                 $"Рейс: {Flight.DepartureCity} → {Flight.ArrivalCity} ({Flight.DepartureTime:dd.MM.yyyy HH:mm})\n" +
-                $"Пассажир: {passengerText} • Тариф: {SelectedTariffName} • Пассажиров: {PassengersCount}\n" +
-                $"Место: {seatInfo}\n" +
+                $"Тариф: {SelectedTariffName} • Пассажиров: {PassengersCount}\n" +
+                $"Места:\n{seatsText}\n" +
                 discountInfo +
                 $"Итого к оплате: {FinalPrice:N0} ₽";
         }
@@ -368,16 +423,18 @@ namespace Magic_carpet.ViewModels
         {
             StatusMessage = string.Empty;
 
-            if (string.IsNullOrWhiteSpace(LastName) || string.IsNullOrWhiteSpace(FirstName))
+            foreach (var p in Passengers)
             {
-                StatusMessage = "Введите фамилию и имя пассажира.";
-                return;
-            }
-
-            if (string.IsNullOrWhiteSpace(PassportData))
-            {
-                StatusMessage = "Введите паспортные данные пассажира.";
-                return;
+                if (string.IsNullOrWhiteSpace(p.LastName) || string.IsNullOrWhiteSpace(p.FirstName))
+                {
+                    StatusMessage = $"Пассажир {p.Index}: введите фамилию и имя.";
+                    return;
+                }
+                if (string.IsNullOrWhiteSpace(p.PassportData))
+                {
+                    StatusMessage = $"Пассажир {p.Index}: введите паспортные данные.";
+                    return;
+                }
             }
 
             if (SelectedUser == null)
@@ -388,10 +445,6 @@ namespace Magic_carpet.ViewModels
 
             try
             {
-                int? chosenSeatId = (IsSelectSeatEnabled && SelectedSeat != null && SelectedSeat.IdSeats > 0)
-                    ? SelectedSeat.IdSeats
-                    : (int?)null;
-
                 bool paid = Payment.ProcessPayment(FinalPrice, out string paymentError);
                 if (!paid)
                 {
@@ -400,22 +453,35 @@ namespace Magic_carpet.ViewModels
                     return;
                 }
 
-                int ticketId = _flightService.PurchaseTicket(
-                    flightId: Flight.IdFlights,
-                    userId: SelectedUser.IdUsers,
-                    seatId: chosenSeatId,
-                    fullName: PassengerFullName,
-                    passport: PassportData,
-                    finalPrice: FinalPrice);
+                var ticketIds = new System.Collections.Generic.List<int>();
+
+                foreach (var p in Passengers)
+                {
+                    int? chosenSeatId = (IsSelectSeatEnabled && p.SelectedSeat != null && p.SelectedSeat.IdSeats > 0)
+                        ? p.SelectedSeat.IdSeats
+                        : (int?)null;
+
+                    decimal onePrice = (Flight.BasePrice * TariffMultiplier) + (p.SelectedSeat?.ExtraFee ?? 0m);
+                    if (DiscountAmount > 0)
+                        onePrice = Math.Max(0m, onePrice - Math.Round(onePrice * 0.15m, 2));
+
+                    int ticketId = _flightService.PurchaseTicket(
+                        flightId: Flight.IdFlights,
+                        userId: SelectedUser.IdUsers,
+                        seatId: chosenSeatId,
+                        fullName: p.FullName,
+                        passport: p.PassportData,
+                        finalPrice: Math.Round(onePrice, 2));
+
+                    ticketIds.Add(ticketId);
+                }
 
                 MessageBox.Show(
-                    $"Билет №{ticketId} успешно оформлен!\n" +
-                    $"Пассажир: {PassengerFullName}\n" +
+                    $"Билеты успешно оформлены: {string.Join(", ", ticketIds)}\n" +
                     $"Рейс: {Flight.DepartureCity} → {Flight.ArrivalCity}\n" +
+                    $"Пассажиров: {Passengers.Count}\n" +
                     $"Итого оплачено: {FinalPrice:N0} ₽",
-                    "Покупка завершена",
-                    MessageBoxButton.OK,
-                    MessageBoxImage.Information);
+                    "Покупка завершена", MessageBoxButton.OK, MessageBoxImage.Information);
 
                 _closeAction?.Invoke();
             }

@@ -89,8 +89,6 @@
     <Reference Include="System.Xml" />
   </ItemGroup>
   <ItemGroup>
-    <Compile Include="Class1.cs" />
-    <Compile Include="EF\AirContext.cs" />
     <Compile Include="EF\aircrafts.cs" />
     <Compile Include="EF\aircraft_types.cs" />
     <Compile Include="EF\airports.cs" />
