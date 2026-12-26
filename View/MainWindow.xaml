@@ -147,6 +147,26 @@
                     </Button.Resources>
                 </Button>
 
+                <Button Content="Мои билеты"
+                        DockPanel.Dock="Left"
+                        Background="White"
+                        BorderBrush="{StaticResource NavyBrush}"
+                        BorderThickness="1"
+                        Padding="12,5"
+                        Foreground="{StaticResource NavyBrush}"
+                        FontWeight="SemiBold"
+                        FontSize="13"
+                        Margin="0,0,16,0"
+                        VerticalAlignment="Center"
+                        Cursor="Hand"
+                        Command="{Binding OpenMyTicketsCommand}">
+                    <Button.Resources>
+                        <Style TargetType="Border">
+                            <Setter Property="CornerRadius" Value="6"/>
+                        </Style>
+                    </Button.Resources>
+                </Button>
+
                 <TextBlock Text="{Binding FlightsSectionTitle}"
                            DockPanel.Dock="Left"
                            FontSize="20"

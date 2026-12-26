@@ -16,6 +16,7 @@ namespace Interfaces.Services
         void CreateFlight(FlightCreateDTO dto);
         void UpdateFlight(FlightCreateDTO dto);
         void DeleteFlight(int id);
+        List<UserTicketDTO> GetUserTickets(int userId);
 
         List<string> GetAvailableClassesForFlight(int flightId);
         int PurchaseTicket(

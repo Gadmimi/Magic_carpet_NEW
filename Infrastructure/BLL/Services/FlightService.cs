@@ -248,5 +248,40 @@ namespace BLL.Services
                 .Distinct()
                 .ToList();
         }
+
+        public List<UserTicketDTO> GetUserTickets(int userId)
+        {
+            var tickets = _db.Tickets.GetList()
+                .Where(t => t.id_users == userId)
+                .OrderByDescending(t => t.purchase_date)
+                .ToList();
+
+            var flights = _db.Flights.GetList();
+            var airports = _db.Airports.GetList();
+            var seats = _db.Seats.GetList();
+            var passengers = _db.Passengers.GetList();
+
+            return tickets.Select(t =>
+            {
+                var flight = flights.FirstOrDefault(f => f.id_flights == t.id_flights);
+                var dep = flight != null ? airports.FirstOrDefault(a => a.id_airports == flight.id_departure_airport) : null;
+                var arr = flight != null ? airports.FirstOrDefault(a => a.id_airports == flight.id_arrival_airport) : null;
+                var seat = seats.FirstOrDefault(s => s.id_seats == t.id_seats);
+                var passenger = passengers.FirstOrDefault(p => p.id_passengers == t.id_passengers);
+
+                return new UserTicketDTO
+                {
+                    IdTickets = t.id_tickets,
+                    RouteName = (dep != null ? dep.city : "") + " → " + (arr != null ? arr.city : ""),
+                    DepartureTime = flight != null ? flight.departure_time : DateTime.MinValue,
+                    PurchaseDate = t.purchase_date,
+                    SeatNumber = seat != null ? seat.seat_number : "",
+                    ClassType = seat != null ? seat.class_type : "",
+                    FinalPrice = t.final_price,
+                    PassengerName = passenger != null ? passenger.full_name : "",
+                    PassengerPassport = passenger != null ? passenger.passport : ""
+                };
+            }).ToList();
+        }
     }
 }

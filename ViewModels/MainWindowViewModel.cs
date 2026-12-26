@@ -104,6 +104,7 @@ namespace Magic_carpet.ViewModels
         public RelayCommand BuyEconomyCommand { get; }
         public RelayCommand BuyComfortCommand { get; }
         public RelayCommand BuyBusinessCommand { get; }
+        public RelayCommand OpenMyTicketsCommand { get; }
 
         public MainWindowViewModel(IFlightService flightService, IReportService reportService)
         {
@@ -111,6 +112,7 @@ namespace Magic_carpet.ViewModels
             _reportService = reportService ?? throw new ArgumentNullException(nameof(reportService));
 
             EnterUserModeCommand = new RelayCommand(obj => OpenUserMode());
+            OpenMyTicketsCommand = new RelayCommand(obj => OpenMyTickets());
             EnterAdminModeCommand = new RelayCommand(obj => OpenAdminMode());
 
             BackToStartCommand = new RelayCommand(obj =>
@@ -347,6 +349,28 @@ namespace Magic_carpet.ViewModels
         public void OnPropertyChanged([CallerMemberName] string prop = "")
         {
             PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(prop));
+        }
+
+        private void OpenMyTickets()
+        {
+            var users = _flightService.GetUsers();
+            var user = users.FirstOrDefault();
+            if (user == null)
+            {
+                MessageBox.Show("Нет пользователей для отображения билетов.",
+                    "Информация", MessageBoxButton.OK, MessageBoxImage.Information);
+                return;
+            }
+
+            var main = Application.Current?.MainWindow;
+            var win = new View.UserTicketsWindow(_flightService, user);
+            if (main != null && main != win)
+            {
+                win.Owner = main;
+                main.Hide();
+            }
+            win.ShowDialog();
+            if (main != null) main.Show();
         }
     }
 }
