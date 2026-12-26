@@ -219,7 +219,7 @@ namespace Magic_carpet.ViewModels
         private void OpenAdminMode()
         {
             var main = Application.Current?.MainWindow;
-            var win = new View.AdminWindow(_reportService);
+            var win = new View.AdminWindow(_flightService, _reportService);
             if (main != null && main != win)
             {
                 win.Owner = main;
@@ -233,7 +233,10 @@ namespace Magic_carpet.ViewModels
         {
             try
             {
-                var allFlights = _flightService.GetAllFlights().ToList();
+                var allFlights = _flightService.GetAllFlights()
+                    .Where(f => f.Status != "Отменён"
+                        && f.Status != "Регистрация закрыта")
+                    .ToList();
 
                 var outboundQuery = allFlights.AsEnumerable();
 

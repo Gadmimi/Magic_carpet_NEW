@@ -8,20 +8,17 @@ namespace Interfaces.Models
 {
     public class FlightDTO
     {
-        //public int IdFlights { get; set; }
-        //public string RouteInfo { get; set; }
-        //public decimal BasePrice { get; set; }
-        //public System.DateTime DepartureTime { get; set; }
-        //public System.DateTime ArrivalTime { get; set; }
-        //public string Status { get; set; }
-        //public string AircraftName { get; set; }
-
-        public int IdFlights { get; set; } 
+        public int IdFlights { get; set; }
+        public int IdAircrafts { get; set; }
+        public int DepartureAirportId { get; set; }
+        public int ArrivalAirportId { get; set; }
         public string DepartureAirpot { get; set; }
         public string ArrivalAirport { get; set; }
-        public System.DateTime DepartureTime { get; set; }
-        public System.DateTime ArrivalTime { get; set; }
+        public string DepartureAirportCode { get; set; }
+        public string ArrivalAirportCode { get; set; }
+        public DateTime DepartureTime { get; set; }
+        public DateTime ArrivalTime { get; set; }
         public decimal BasePrice { get; set; }
-
+        public string Status { get; set; }
     }
 }

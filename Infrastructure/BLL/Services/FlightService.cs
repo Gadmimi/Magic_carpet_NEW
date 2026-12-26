@@ -23,12 +23,27 @@ namespace BLL.Services
             return list.Select(f => new FlightDTO
             {
                 IdFlights = f.id_flights,
+                IdAircrafts = f.id_aircrafts,
+                DepartureAirportId = f.id_departure_airport,
+                ArrivalAirportId = f.id_arrival_airport,
                 DepartureAirpot = f.airports1 != null ? f.airports1.city : "",
                 ArrivalAirport = f.airports != null ? f.airports.city : "",
+                DepartureAirportCode = f.airports1 != null ? f.airports1.airport_code : "",
+                ArrivalAirportCode = f.airports != null ? f.airports.airport_code : "",
                 DepartureTime = f.departure_time,
                 ArrivalTime = f.arrival_time,
-                BasePrice = f.base_price
+                BasePrice = f.base_price,
+                Status = f.status
             }).ToList();
+        }
+
+        public void CancelFlight(int id)
+        {
+            var fl = _db.Flights.GetItem(id);
+            if (fl == null) return;
+            fl.status = "Отменён";
+            _db.Flights.Update(fl);
+            _db.Save();
         }
 
         public List<SeatDTO> GetSeatsForFlight(int flightId)

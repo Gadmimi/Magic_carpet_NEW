@@ -6,10 +6,10 @@ namespace Magic_carpet.View
 {
     public partial class AdminWindow : Window
     {
-        public AdminWindow(IReportService reportService)
+        public AdminWindow(IFlightService flightService, IReportService reportService)
         {
             InitializeComponent();
-            DataContext = new AdminViewModel(reportService, () =>
+            DataContext = new AdminViewModel(flightService, reportService, () =>
             {
                 Close();
             });
