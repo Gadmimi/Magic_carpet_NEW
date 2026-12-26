@@ -95,6 +95,7 @@
     <Compile Include="EF\flights.cs" />
     <Compile Include="EF\passengers.cs" />
     <Compile Include="EF\seats.cs" />
+    <Compile Include="EF\seat_locks.cs" />
     <Compile Include="EF\tickets.cs" />
     <Compile Include="EF\users.cs" />
     <Compile Include="Properties\AssemblyInfo.cs" />

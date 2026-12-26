@@ -236,8 +236,19 @@ namespace Magic_carpet.ViewModels
             {
                 owner.SelectedSeat = null;
                 slot.IsSelected = false;
+                if (SelectedUser != null && slot.IdSeats > 0)
+                    _flightService.UnlockSeat(Flight.IdFlights, slot.IdSeats, SelectedUser.IdUsers);
                 RecalculatePrice();
                 return;
+            }
+
+            if (SelectedUser != null && slot.IdSeats > 0)
+            {
+                if (!_flightService.TryLockSeat(Flight.IdFlights, slot.IdSeats, SelectedUser.IdUsers, out string err))
+                {
+                    MessageBox.Show(err, "Место недоступно", MessageBoxButton.OK, MessageBoxImage.Warning);
+                    return;
+                }
             }
 
             var target = Passengers.FirstOrDefault(p => p.Index == ActivePassengerIndex + 1 && p.SelectedSeat == null)
@@ -247,7 +258,11 @@ namespace Magic_carpet.ViewModels
             {
                 target = Passengers.FirstOrDefault(p => p.Index == ActivePassengerIndex + 1) ?? Passengers.Last();
                 if (target.SelectedSeat != null)
+                {
                     target.SelectedSeat.IsSelected = false;
+                    if (SelectedUser != null && target.SelectedSeat.IdSeats > 0)
+                        _flightService.UnlockSeat(Flight.IdFlights, target.SelectedSeat.IdSeats, SelectedUser.IdUsers);
+                }
             }
 
             slot.IsSelected = true;
@@ -261,6 +276,14 @@ namespace Magic_carpet.ViewModels
             {
                 foreach (var s in row.LeftSeats) s.IsSelected = false;
                 foreach (var s in row.RightSeats) s.IsSelected = false;
+            }
+            if (SelectedUser != null)
+            {
+                foreach (var p in Passengers)
+                {
+                    if (p.SelectedSeat != null && p.SelectedSeat.IdSeats > 0)
+                        _flightService.UnlockSeat(Flight.IdFlights, p.SelectedSeat.IdSeats, SelectedUser.IdUsers);
+                }
             }
             foreach (var p in Passengers) p.SelectedSeat = null;
             RecalculatePrice();
@@ -336,7 +359,8 @@ namespace Magic_carpet.ViewModels
                             FullSeatText = item.Seat.SeatNumber,
                             ClassType = item.Seat.ClassType,
                             ExtraFee = item.Seat.ExtraFee,
-                            IsAvailable = !item.Seat.IsTaken   
+                            IsAvailable = !item.Seat.IsTaken
+                            && !_flightService.IsSeatLockedByOther(Flight.IdFlights, item.Seat.IdSeats, SelectedUser?.IdUsers ?? 0)
                         };
 
                         if (i < leftCount)
@@ -488,6 +512,14 @@ namespace Magic_carpet.ViewModels
             catch (Exception ex)
             {
                 StatusMessage = ex.Message;
+                if (SelectedUser != null)
+                {
+                    foreach (var p in Passengers)
+                    {
+                        if (p.SelectedSeat != null && p.SelectedSeat.IdSeats > 0)
+                            _flightService.UnlockSeat(Flight.IdFlights, p.SelectedSeat.IdSeats, SelectedUser.IdUsers);
+                    }
+                }
                 MessageBox.Show($"Не удалось оформить билет: {ex.Message}",
                     "Ошибка оформления", MessageBoxButton.OK, MessageBoxImage.Error);
             }

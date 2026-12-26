@@ -23,6 +23,7 @@ namespace DAL
         public virtual DbSet<seats> seats { get; set; }
         public virtual DbSet<tickets> tickets { get; set; }
         public virtual DbSet<users> users { get; set; }
+        public virtual DbSet<seat_locks> seat_locks { get; set; }
 
         protected override void OnModelCreating(DbModelBuilder modelBuilder)
         {

@@ -20,7 +20,7 @@ namespace DAL.Repository
         private RepositorySQL<users> _users;
         private RepositorySQL<tickets> _tickets;
         private ReportRepositorySQL _reports;
-
+        private RepositorySQL<seat_locks> _seatLocks;
         public DbRepositorySQL()
         {
             _db = new AirDB();
@@ -42,6 +42,8 @@ namespace DAL.Repository
             _tickets ?? (_tickets = new RepositorySQL<tickets>(_db));
         public IReportsRepository Reports =>
             _reports ?? (_reports = new ReportRepositorySQL(_db));
+        public IRepository<seat_locks> SeatLocks =>
+            _seatLocks ?? (_seatLocks = new RepositorySQL<seat_locks>(_db));
 
         public int Save() => _db.SaveChanges();
     }

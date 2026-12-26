@@ -26,5 +26,9 @@ namespace Interfaces.Services
             string fullName,
             string passport,
             decimal finalPrice);
+
+        bool TryLockSeat(int flightId, int seatId, int userId, out string error);
+        void UnlockSeat(int flightId, int seatId, int userId);
+        bool IsSeatLockedByOther(int flightId, int seatId, int userId);
     }
 }

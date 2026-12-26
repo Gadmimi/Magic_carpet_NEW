@@ -172,14 +172,17 @@ namespace BLL.Services
             if (flight == null)
                 throw new InvalidOperationException("Выбранный рейс не найден.");
 
+            var takenSeatIds = _db.Tickets.GetList()
+                .Where(t => t.id_flights == flightId && t.id_seats != null)
+                .Select(t => t.id_seats)
+                .ToList();
+
             int resolvedSeatId;
+
             if (seatId.HasValue)
             {
-                var takenSeatIds = _db.Tickets.GetList()
-                    .Where(t => t.id_flights == flightId && t.id_seats != null)
-                    .Select(t => t.id_seats)
-                    .ToList();
-
+                if (IsSeatLockedByOther(flightId, seatId.Value, userId))
+                    throw new InvalidOperationException("Место сейчас оформляет другой пользователь.");
                 if (takenSeatIds.Contains(seatId.Value))
                     throw new InvalidOperationException("Выбранное место уже занято. Пожалуйста, выберите другое.");
 
@@ -187,7 +190,9 @@ namespace BLL.Services
             }
             else
             {
-                var freeSeat = GetSeatsForFlight(flightId).FirstOrDefault();
+                var freeSeat = GetSeatsForFlight(flightId)
+                    .FirstOrDefault(s => !s.IsTaken);
+
                 if (freeSeat == null)
                     throw new InvalidOperationException("На этом рейсе не осталось свободных мест.");
 
@@ -226,6 +231,8 @@ namespace BLL.Services
 
             _db.Tickets.Create(ticket);
             _db.Save();
+
+            UnlockSeat(flightId, resolvedSeatId, userId);
 
             return ticket.id_tickets;
         }
@@ -282,6 +289,82 @@ namespace BLL.Services
                     PassengerPassport = passenger != null ? passenger.passport : ""
                 };
             }).ToList();
+        }
+
+        public bool TryLockSeat(int flightId, int seatId, int userId, out string error)
+        {
+            error = null;
+
+            var oldLocks = _db.SeatLocks.GetList()
+                .Where(l => (DateTime.Now - l.locked_at).TotalMinutes > 15)
+                .ToList();
+            foreach (var l in oldLocks)
+            {
+                _db.SeatLocks.Delete(l.id_seat_lock);
+            }
+            if (oldLocks.Count > 0) _db.Save();
+
+            var taken = _db.Tickets.GetList()
+                .Any(t => t.id_flights == flightId && t.id_seats == seatId);
+            if (taken)
+            {
+                error = "Место уже занято.";
+                return false;
+            }
+
+            var existing = _db.SeatLocks.GetList()
+                .FirstOrDefault(l => l.id_flights == flightId && l.id_seats == seatId);
+
+            if (existing != null)
+            {
+                if (existing.id_users == userId)
+                {
+                    existing.locked_at = DateTime.Now;
+                    _db.SeatLocks.Update(existing);
+                    _db.Save();
+                    return true;
+                }
+                error = "Место сейчас оформляет другой пользователь.";
+                return false;
+            }
+
+            try
+            {
+                _db.SeatLocks.Create(new seat_locks
+                {
+                    id_flights = flightId,
+                    id_seats = seatId,
+                    id_users = userId,
+                    locked_at = DateTime.Now
+                });
+                _db.Save();
+                return true;
+            }
+            catch
+            {
+                error = "Место сейчас оформляет другой пользователь.";
+                return false;
+            }
+        }
+
+        public void UnlockSeat(int flightId, int seatId, int userId)
+        {
+            var existing = _db.SeatLocks.GetList()
+                .FirstOrDefault(l => l.id_flights == flightId && l.id_seats == seatId && l.id_users == userId);
+            if (existing != null)
+            {
+                _db.SeatLocks.Delete(existing.id_seat_lock);
+                _db.Save();
+            }
+        }
+
+        public bool IsSeatLockedByOther(int flightId, int seatId, int userId)
+        {
+            var existing = _db.SeatLocks.GetList()
+                .FirstOrDefault(l => l.id_flights == flightId && l.id_seats == seatId);
+            if (existing == null) return false;
+            if (existing.id_users == userId) return false;
+            return (DateTime.Now - existing.locked_at).TotalMinutes <= 15;
         }
     }
 }

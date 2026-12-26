@@ -13,7 +13,7 @@ namespace Interfaces.Repository
         IRepository<users> Users { get; }
         IRepository<tickets> Tickets { get; }
         IReportsRepository Reports { get; }
-
+        IRepository<seat_locks> SeatLocks { get; }
         int Save();
     }
 }
