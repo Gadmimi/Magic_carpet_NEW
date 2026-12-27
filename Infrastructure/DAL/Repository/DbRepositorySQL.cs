@@ -21,9 +21,9 @@ namespace DAL.Repository
         private RepositorySQL<tickets> _tickets;
         private ReportRepositorySQL _reports;
         private RepositorySQL<seat_locks> _seatLocks;
-        public DbRepositorySQL()
+        public DbRepositorySQL(AirDB db)
         {
-            _db = new AirDB();
+            _db = db ?? throw new ArgumentNullException(nameof(db));
         }
 
         public IRepository<flights> Flights =>

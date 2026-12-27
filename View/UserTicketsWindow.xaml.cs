@@ -7,13 +7,10 @@ namespace Magic_carpet.View
 {
     public partial class UserTicketsWindow : Window
     {
-        public UserTicketsWindow(IFlightService flightService, UserDTO user)
+        public UserTicketsWindow(ITicketService ticketService, UserDTO user)
         {
             InitializeComponent();
-            DataContext = new UserTicketsViewModel(flightService, user, () =>
-            {
-                Close();
-            });
+            DataContext = new UserTicketsViewModel(ticketService, user, () => Close());
         }
     }
 }

@@ -6,7 +6,7 @@ using System.Threading.Tasks;
 
 namespace Interfaces.Models
 {
-    public class PopularRouteReport
+    public class PopularRouteReportDTO
     {
         public string RouteName { get; set; }
         public long TicketsSold { get; set; }

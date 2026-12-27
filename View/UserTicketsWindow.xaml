@@ -128,12 +128,18 @@
 
                                                     <StackPanel Grid.Column="1">
                                                         <TextBlock Text="ОТКУДА" FontSize="9" FontWeight="Bold" Foreground="#64748B"/>
-                                                        <TextBlock Text="{Binding DepartureCity}" FontSize="14" FontWeight="Bold" Foreground="#111827" Margin="0,2,0,0" TextTrimming="CharacterEllipsis"/>
+                                                        <StackPanel Orientation="Horizontal" Margin="0,2,0,0">
+                                                            <TextBlock Text="{Binding DepartureCity}" FontSize="14" FontWeight="Bold" Foreground="#111827" TextTrimming="CharacterEllipsis"/>
+                                                            <TextBlock Text="{Binding DepartureAirportCode, StringFormat=' ({0})'}" FontSize="12" Foreground="#64748B" VerticalAlignment="Center"/>
+                                                        </StackPanel>
                                                     </StackPanel>
 
                                                     <StackPanel Grid.Column="2">
                                                         <TextBlock Text="КУДА" FontSize="9" FontWeight="Bold" Foreground="#64748B"/>
-                                                        <TextBlock Text="{Binding ArrivalCity}" FontSize="14" FontWeight="Bold" Foreground="#111827" Margin="0,2,0,0" TextTrimming="CharacterEllipsis"/>
+                                                        <StackPanel Orientation="Horizontal" Margin="0,2,0,0">
+                                                            <TextBlock Text="{Binding ArrivalCity}" FontSize="14" FontWeight="Bold" Foreground="#111827" TextTrimming="CharacterEllipsis"/>
+                                                            <TextBlock Text="{Binding ArrivalAirportCode, StringFormat=' ({0})'}" FontSize="12" Foreground="#64748B" VerticalAlignment="Center"/>
+                                                        </StackPanel>
                                                     </StackPanel>
                                                 </Grid>
 

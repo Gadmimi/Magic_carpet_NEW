@@ -1,6 +1,6 @@
 ﻿using Interfaces.Models;
 using Interfaces.Services;
-using Microsoft.Win32;
+using Magic_carpet.Util;
 using System;
 using System.Collections.ObjectModel;
 using System.ComponentModel;
@@ -15,7 +15,7 @@ namespace Magic_carpet.ViewModels
         private readonly IReportService _reportService;
         private readonly IFlightService _flightService;
         private readonly Action _closeAction;
-
+        private readonly IDialogService _dialogService;
         public ObservableCollection<FlightDTO> Flights { get; set; }
             = new ObservableCollection<FlightDTO>();
 
@@ -116,8 +116,8 @@ namespace Magic_carpet.ViewModels
             set { _selectedMonth = value; OnPropertyChanged(); }
         }
 
-        public ObservableCollection<PopularRouteReport> PopularRoutes { get; set; }
-            = new ObservableCollection<PopularRouteReport>();
+        public ObservableCollection<PopularRouteReportDTO> PopularRoutes { get; set; }
+            = new ObservableCollection<PopularRouteReportDTO>();
 
         public ObservableCollection<AircraftLoadReportDto> AircraftLoad { get; set; }
             = new ObservableCollection<AircraftLoadReportDto>();
@@ -132,10 +132,11 @@ namespace Magic_carpet.ViewModels
 
         private const double ChartMaxHeight = 160;
 
-        public AdminViewModel(IFlightService flightService, IReportService reportService, Action closeAction)
+        public AdminViewModel(IFlightService flightService, IReportService reportService, IDialogService dialogService, Action closeAction)
         {
             _flightService = flightService ?? throw new ArgumentNullException(nameof(flightService));
             _reportService = reportService ?? throw new ArgumentNullException(nameof(reportService));
+            _dialogService = dialogService ?? throw new ArgumentNullException(nameof(dialogService));
             _closeAction = closeAction;
 
             AddFlightCommand = new RelayCommand(obj => AddFlight());
@@ -210,15 +211,13 @@ namespace Magic_carpet.ViewModels
 
                 if (dep == null || arr == null)
                 {
-                    MessageBox.Show("Выберите аэропорты отправления и прибытия из списка.",
-                        "Проверка", MessageBoxButton.OK, MessageBoxImage.Warning);
+                    _dialogService.ShowMessage("Выберите аэропорты отправления и прибытия из списка.");
                     return;
                 }
 
                 if (dep.IdAirports == arr.IdAirports)
                 {
-                    MessageBox.Show("Аэропорты отправления и прибытия не должны совпадать.",
-                        "Проверка", MessageBoxButton.OK, MessageBoxImage.Warning);
+                    _dialogService.ShowMessage("Аэропорты отправления и прибытия не должны совпадать.");
                     return;
                 }
 
@@ -228,8 +227,7 @@ namespace Magic_carpet.ViewModels
 
                 if (aircraftId <= 0)
                 {
-                    MessageBox.Show("Выберите воздушное судно.",
-                        "Проверка", MessageBoxButton.OK, MessageBoxImage.Warning);
+                    _dialogService.ShowMessage("Выберите воздушное судно.");
                     return;
                 }
 
@@ -246,13 +244,11 @@ namespace Magic_carpet.ViewModels
 
                 _flightService.CreateFlight(dto);
                 LoadFlights();
-                MessageBox.Show("Рейс добавлен.", "Готово",
-                    MessageBoxButton.OK, MessageBoxImage.Information);
+                _dialogService.ShowMessage("Рейс добавлен.");
             }
             catch (Exception ex)
             {
-                MessageBox.Show($"Не удалось добавить рейс: {ex.Message}",
-                    "Ошибка", MessageBoxButton.OK, MessageBoxImage.Error);
+                _dialogService.ShowMessage($"Не удалось добавить рейс: {ex.Message}");
             }
         }
 
@@ -260,8 +256,7 @@ namespace Magic_carpet.ViewModels
         {
             if (SelectedFlight == null)
             {
-                MessageBox.Show("Выберите рейс в таблице.", "Внимание",
-                    MessageBoxButton.OK, MessageBoxImage.Information);
+                _dialogService.ShowMessage("Выберите рейс в таблице.");
                 return;
             }
 
@@ -272,16 +267,14 @@ namespace Magic_carpet.ViewModels
 
                 if (dep == null || arr == null)
                 {
-                    MessageBox.Show("Выберите города отправления и прибытия из списка.",
-                        "Проверка", MessageBoxButton.OK, MessageBoxImage.Warning);
+                    _dialogService.ShowMessage("Выберите города отправления и прибытия из списка.");
                     return;
                 }
 
                 var dto = _flightService.GetFlightById(SelectedFlight.IdFlights);
                 if (dto == null)
                 {
-                    MessageBox.Show("Рейс не найден.", "Ошибка",
-                        MessageBoxButton.OK, MessageBoxImage.Warning);
+                    _dialogService.ShowMessage("Рейс не найден.");
                     return;
                 }
 
@@ -297,23 +290,20 @@ namespace Magic_carpet.ViewModels
 
                 _flightService.UpdateFlight(dto);
                 LoadFlights();
-                MessageBox.Show("Рейс обновлён.", "Готово",
-                    MessageBoxButton.OK, MessageBoxImage.Information);
+                _dialogService.ShowMessage("Рейс обновлён.");
             }
             catch (Exception ex)
             {
-                MessageBox.Show($"Не удалось обновить рейс: {ex.Message}",
-                    "Ошибка", MessageBoxButton.OK, MessageBoxImage.Error);
+                _dialogService.ShowMessage($"Не удалось обновить рейс: {ex.Message}");
             }
         }
 
         private void CancelFlight()
         {
             if (SelectedFlight == null) return;
-            var result = MessageBox.Show(
-                $"Отменить рейс {SelectedFlight.DepartureAirpot} → {SelectedFlight.ArrivalAirport} ({SelectedFlight.DepartureTime:dd.MM.yyyy HH:mm})?",
-                "Отмена рейса", MessageBoxButton.YesNo, MessageBoxImage.Question);
-            if (result != MessageBoxResult.Yes) return;
+            if (!_dialogService.Confirm(
+                $"Отменить рейс {SelectedFlight.DepartureAirpot} → {SelectedFlight.ArrivalAirport} ({SelectedFlight.DepartureTime:dd.MM.yyyy HH:mm})?"))
+                return;
 
             try
             {
@@ -322,18 +312,16 @@ namespace Magic_carpet.ViewModels
             }
             catch (Exception ex)
             {
-                MessageBox.Show($"Не удалось отменить рейс: {ex.Message}",
-                    "Ошибка", MessageBoxButton.OK, MessageBoxImage.Error);
+                _dialogService.ShowMessage($"Не удалось отменить рейс: {ex.Message}");
             }
         }
 
         private void DeleteFlight()
         {
             if (SelectedFlight == null) return;
-            var result = MessageBox.Show(
-                "Удалить рейс? Если на него есть билеты — удаление может быть невозможно.",
-                "Удаление рейса", MessageBoxButton.YesNo, MessageBoxImage.Warning);
-            if (result != MessageBoxResult.Yes) return;
+            if (!_dialogService.Confirm(
+                "Удалить рейс? Если на него есть билеты — удаление может быть невозможно."))
+                return;
 
             try
             {
@@ -342,8 +330,7 @@ namespace Magic_carpet.ViewModels
             }
             catch (Exception ex)
             {
-                MessageBox.Show($"Не удалось удалить рейс: {ex.Message}",
-                    "Ошибка", MessageBoxButton.OK, MessageBoxImage.Error);
+                _dialogService.ShowMessage($"Не удалось удалить рейс: {ex.Message}");
             }
         }
 
@@ -365,8 +352,7 @@ namespace Magic_carpet.ViewModels
             }
             catch (Exception ex)
             {
-                MessageBox.Show($"Ошибка при формировании отчётов: {ex.Message}",
-                    "Ошибка", MessageBoxButton.OK, MessageBoxImage.Warning);
+                _dialogService.ShowMessage($"Ошибка при формировании отчётов: {ex.Message}");
             }
         }
 
@@ -416,45 +402,30 @@ namespace Magic_carpet.ViewModels
 
         private void ExportPopularRoutes()
         {
-            var dlg = new SaveFileDialog
-            {
-                Filter = "Excel (*.xlsx)|*.xlsx",
-                FileName = $"Популярные_направления_{SelectedYear}_{SelectedMonth:D2}.xlsx"
-            };
-            if (dlg.ShowDialog() != true) return;
+            if (!_dialogService.SaveFileDialog()) return;
 
             try
             {
-                _reportService.ExportPopularRoutes(SelectedYear, SelectedMonth, dlg.FileName);
-                MessageBox.Show("Отчёт сохранён.", "Готово",
-                    MessageBoxButton.OK, MessageBoxImage.Information);
+                _reportService.ExportPopularRoutes(SelectedYear, SelectedMonth, _dialogService.FilePath);
+                _dialogService.ShowMessage("Отчёт сохранён.");
             }
             catch (Exception ex)
             {
-                MessageBox.Show($"Не удалось сохранить отчёт: {ex.Message}",
-                    "Ошибка", MessageBoxButton.OK, MessageBoxImage.Error);
+                _dialogService.ShowMessage($"Не удалось сохранить отчёт: {ex.Message}");
             }
         }
-
         private void ExportAircraftLoad()
         {
-            var dlg = new SaveFileDialog
-            {
-                Filter = "Excel (*.xlsx)|*.xlsx",
-                FileName = $"Загрузка_ВС_{SelectedYear}_{SelectedMonth:D2}.xlsx"
-            };
-            if (dlg.ShowDialog() != true) return;
+            if (!_dialogService.SaveFileDialog()) return;
 
             try
             {
-                _reportService.ExportAircraftLoad(SelectedYear, SelectedMonth, dlg.FileName);
-                MessageBox.Show("Отчёт сохранён.", "Готово",
-                    MessageBoxButton.OK, MessageBoxImage.Information);
+                _reportService.ExportAircraftLoad(SelectedYear, SelectedMonth, _dialogService.FilePath);
+                _dialogService.ShowMessage("Отчёт сохранён.");
             }
             catch (Exception ex)
             {
-                MessageBox.Show($"Не удалось сохранить отчёт: {ex.Message}",
-                    "Ошибка", MessageBoxButton.OK, MessageBoxImage.Error);
+                _dialogService.ShowMessage($"Не удалось сохранить отчёт: {ex.Message}");
             }
         }
 

@@ -2,6 +2,7 @@
 using Ninject;
 using Interfaces.Services;
 using BLL;
+using Magic_carpet.Util;
 using Magic_carpet.View;
 
 namespace Magic_carpet
@@ -14,13 +15,14 @@ namespace Magic_carpet
 
             var kernel = new StandardKernel(
                 new ReposModule("AirDB"),
-                new NinjectRegistrations()
-            );
+                new NinjectRegistrations());
 
             var flightService = kernel.Get<IFlightService>();
             var reportService = kernel.Get<IReportService>();
+            var ticketService = kernel.Get<ITicketService>();
+            var dialogService = new DefaultDialogService();
 
-            var mainWindow = new MainWindow(flightService, reportService);
+            var mainWindow = new MainWindow(flightService, reportService, ticketService, dialogService);
             mainWindow.Show();
         }
     }

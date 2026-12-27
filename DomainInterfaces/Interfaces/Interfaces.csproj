@@ -48,7 +48,6 @@
     <Compile Include="Models\FlightDTO.cs" />
     <Compile Include="Models\PassengerDTO.cs" />
     <Compile Include="Models\PopularRouteReportDto.cs" />
-    <Compile Include="Models\Report.cs" />
     <Compile Include="Models\SalesByClassReportDto.cs" />
     <Compile Include="Models\SeatDTO.cs" />
     <Compile Include="Models\UserDTO.cs" />

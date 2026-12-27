@@ -10,10 +10,8 @@ namespace DAL
 {
     public partial class AirDB : DbContext
     {
-        public AirDB()
-            : base("name=AirDB")
-        {
-        }
+        public AirDB() : base("name=AirDB") { }
+        public AirDB(string connectionString) : base(connectionString) { }
 
         public virtual DbSet<aircraft_types> aircraft_types { get; set; }
         public virtual DbSet<aircrafts> aircrafts { get; set; }

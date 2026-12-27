@@ -10,6 +10,8 @@ namespace Interfaces.Models
     {
         public int IdTickets { get; set; }
         public string RouteName { get; set; }
+        public string DepartureAirportCode { get; set; }
+        public string ArrivalAirportCode { get; set; }
         public DateTime DepartureTime { get; set; }
         public DateTime? PurchaseDate { get; set; }
         public string SeatNumber { get; set; }

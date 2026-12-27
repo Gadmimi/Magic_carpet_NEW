@@ -121,6 +121,8 @@
       <Generator>MSBuild:Compile</Generator>
       <SubType>Designer</SubType>
     </ApplicationDefinition>
+    <Compile Include="Util\DefaultDialogService.cs" />
+    <Compile Include="Util\IDialogService.cs" />
     <Compile Include="ViewModels\AdminViewModel.cs" />
     <Compile Include="ViewModels\BuyTicketViewModel.cs" />
     <Compile Include="ViewModels\ChartBarModel.cs" />

@@ -1,11 +1,12 @@
-﻿using System;
+﻿using BLL.Services;
+using Interfaces.Models;
+using Interfaces.Services;
+using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Linq;
 using System.Runtime.CompilerServices;
-using Interfaces.Models;
-using Interfaces.Services;
 
 namespace Magic_carpet.ViewModels
 {
@@ -20,6 +21,8 @@ namespace Magic_carpet.ViewModels
         public string FlightCode { get; set; }
         public string DepartureCity { get; set; }
         public string ArrivalCity { get; set; }
+        public string DepartureAirportCode { get; set; }
+        public string ArrivalAirportCode { get; set; }
         public string DepartureDateText { get; set; }
         public string DepartureTimeText { get; set; }
         public string SeatNumber { get; set; }
@@ -61,14 +64,13 @@ namespace Magic_carpet.ViewModels
 
         public RelayCommand BackCommand { get; }
 
-        public UserTicketsViewModel(IFlightService flightService, UserDTO user, Action closeAction)
+        private readonly ITicketService _ticketService;
+        public UserTicketsViewModel(ITicketService ticketService, UserDTO user, Action closeAction)
         {
-            _flightService = flightService ?? throw new ArgumentNullException(nameof(flightService));
+            _ticketService = ticketService ?? throw new ArgumentNullException(nameof(ticketService));
             User = user ?? throw new ArgumentNullException(nameof(user));
             Title = $"Мои билеты — {user.Login}";
-
             BackCommand = new RelayCommand(obj => closeAction?.Invoke());
-
             LoadTickets();
         }
 
@@ -76,7 +78,7 @@ namespace Magic_carpet.ViewModels
         {
             Tickets.Clear();
 
-            var list = _flightService.GetUserTickets(User.IdUsers);
+            var list = _ticketService.GetUserTickets(User.IdUsers);
             foreach (var t in list)
             {
                 var card = new TicketCardViewModel
@@ -85,6 +87,8 @@ namespace Magic_carpet.ViewModels
                     FlightCode = "MC-" + t.IdTickets.ToString("D3"),
                     DepartureCity = ExtractCity(t.RouteName, true),
                     ArrivalCity = ExtractCity(t.RouteName, false),
+                    DepartureAirportCode = t.DepartureAirportCode,
+                    ArrivalAirportCode = t.ArrivalAirportCode,
                     DepartureDateText = t.DepartureTime.ToString("dd.MM.yyyy"),
                     DepartureTimeText = t.DepartureTime.ToString("HH:mm"),
                     SeatNumber = t.SeatNumber,

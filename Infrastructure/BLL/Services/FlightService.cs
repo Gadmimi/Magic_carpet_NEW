@@ -33,7 +33,7 @@ namespace BLL.Services
                 DepartureTime = f.departure_time,
                 ArrivalTime = f.arrival_time,
                 BasePrice = f.base_price,
-                Status = f.status
+                Status = ComputeStatus(f.status, f.departure_time)
             }).ToList();
         }
 
@@ -117,11 +117,6 @@ namespace BLL.Services
                 }).ToList();
         }
 
-        public int GetUserTicketsCount(int userId)
-        {
-            return _db.Tickets.GetList().Count(t => t.id_users == userId);
-        }
-
         public FlightCreateDTO GetFlightById(int id)
         {
             var f = _db.Flights.GetItem(id);
@@ -141,6 +136,15 @@ namespace BLL.Services
 
         public void CreateFlight(FlightCreateDTO dto)
         {
+            if (dto.ArrivalTime <= dto.DepartureTime)
+                throw new InvalidOperationException("Время прилёта должно быть позже времени вылета.");
+
+            if (dto.BasePrice <= 0)
+                throw new InvalidOperationException("Цена должна быть положительной.");
+
+            if (IsAircraftBusy(dto.IdAircrafts, dto.DepartureTime, dto.ArrivalTime))
+                throw new InvalidOperationException("Выбранный борт уже занят другим рейсом в это время.");
+
             _db.Flights.Create(new flights
             {
                 id_departure_airport = dto.IdDepartureAirport,
@@ -156,6 +160,15 @@ namespace BLL.Services
 
         public void UpdateFlight(FlightCreateDTO dto)
         {
+            if (dto.ArrivalTime <= dto.DepartureTime)
+                throw new InvalidOperationException("Время прилёта должно быть позже времени вылета.");
+
+            if (dto.BasePrice <= 0)
+                throw new InvalidOperationException("Цена должна быть положительной.");
+
+            if (IsAircraftBusy(dto.IdAircrafts, dto.DepartureTime, dto.ArrivalTime, dto.IdFlights))
+                throw new InvalidOperationException("Выбранный борт уже занят другим рейсом в это время.");
+
             var fl = _db.Flights.GetItem(dto.IdFlights);
             if (fl == null) return;
             fl.id_departure_airport = dto.IdDepartureAirport;
@@ -173,83 +186,6 @@ namespace BLL.Services
         {
             _db.Flights.Delete(id);
             _db.Save();
-        }
-
-        public int PurchaseTicket(
-            int flightId,
-            int userId,
-            int? seatId,
-            string fullName,
-            string passport,
-            decimal finalPrice)
-        {
-            var flight = _db.Flights.GetItem(flightId);
-            if (flight == null)
-                throw new InvalidOperationException("Выбранный рейс не найден.");
-
-            var takenSeatIds = _db.Tickets.GetList()
-                .Where(t => t.id_flights == flightId && t.id_seats != null)
-                .Select(t => t.id_seats)
-                .ToList();
-
-            int resolvedSeatId;
-
-            if (seatId.HasValue)
-            {
-                if (IsSeatLockedByOther(flightId, seatId.Value, userId))
-                    throw new InvalidOperationException("Место сейчас оформляет другой пользователь.");
-                if (takenSeatIds.Contains(seatId.Value))
-                    throw new InvalidOperationException("Выбранное место уже занято. Пожалуйста, выберите другое.");
-
-                resolvedSeatId = seatId.Value;
-            }
-            else
-            {
-                var freeSeat = GetSeatsForFlight(flightId)
-                    .FirstOrDefault(s => !s.IsTaken);
-
-                if (freeSeat == null)
-                    throw new InvalidOperationException("На этом рейсе не осталось свободных мест.");
-
-                resolvedSeatId = freeSeat.IdSeats;
-            }
-
-            var existingPassenger = _db.Passengers.GetList()
-                .FirstOrDefault(p => string.Equals(p.passport, passport.Trim(), StringComparison.OrdinalIgnoreCase));
-
-            int passengerId;
-            if (existingPassenger != null)
-            {
-                passengerId = existingPassenger.id_passengers;
-            }
-            else
-            {
-                var newPassenger = new passengers
-                {
-                    full_name = fullName.Trim(),
-                    passport = passport.Trim()
-                };
-                _db.Passengers.Create(newPassenger);
-                _db.Save();
-                passengerId = newPassenger.id_passengers;
-            }
-
-            var ticket = new tickets
-            {
-                id_flights = flightId,
-                id_passengers = passengerId,
-                id_users = userId,
-                id_seats = resolvedSeatId,
-                final_price = finalPrice,
-                purchase_date = DateTime.Now
-            };
-
-            _db.Tickets.Create(ticket);
-            _db.Save();
-
-            UnlockSeat(flightId, resolvedSeatId, userId);
-
-            return ticket.id_tickets;
         }
 
         public List<string> GetAvailableClassesForFlight(int flightId)
@@ -271,115 +207,24 @@ namespace BLL.Services
                 .ToList();
         }
 
-        public List<UserTicketDTO> GetUserTickets(int userId)
+        private string ComputeStatus(string dbStatus, DateTime departureTime)
         {
-            var tickets = _db.Tickets.GetList()
-                .Where(t => t.id_users == userId)
-                .OrderByDescending(t => t.purchase_date)
-                .ToList();
+            if (string.Equals(dbStatus, "Отменён", StringComparison.OrdinalIgnoreCase))
+                return dbStatus;
 
-            var flights = _db.Flights.GetList();
-            var airports = _db.Airports.GetList();
-            var seats = _db.Seats.GetList();
-            var passengers = _db.Passengers.GetList();
+            if (departureTime <= DateTime.Now.AddHours(1))
+                return "Регистрация закрыта";
 
-            return tickets.Select(t =>
-            {
-                var flight = flights.FirstOrDefault(f => f.id_flights == t.id_flights);
-                var dep = flight != null ? airports.FirstOrDefault(a => a.id_airports == flight.id_departure_airport) : null;
-                var arr = flight != null ? airports.FirstOrDefault(a => a.id_airports == flight.id_arrival_airport) : null;
-                var seat = seats.FirstOrDefault(s => s.id_seats == t.id_seats);
-                var passenger = passengers.FirstOrDefault(p => p.id_passengers == t.id_passengers);
-
-                return new UserTicketDTO
-                {
-                    IdTickets = t.id_tickets,
-                    RouteName = (dep != null ? dep.city : "") + " → " + (arr != null ? arr.city : ""),
-                    DepartureTime = flight != null ? flight.departure_time : DateTime.MinValue,
-                    PurchaseDate = t.purchase_date,
-                    SeatNumber = seat != null ? seat.seat_number : "",
-                    ClassType = seat != null ? seat.class_type : "",
-                    FinalPrice = t.final_price,
-                    PassengerName = passenger != null ? passenger.full_name : "",
-                    PassengerPassport = passenger != null ? passenger.passport : ""
-                };
-            }).ToList();
+            return dbStatus;
         }
-
-        public bool TryLockSeat(int flightId, int seatId, int userId, out string error)
+        private bool IsAircraftBusy(int aircraftId, DateTime departure, DateTime arrival, int? excludeFlightId = null)
         {
-            error = null;
-
-            var oldLocks = _db.SeatLocks.GetList()
-                .Where(l => (DateTime.Now - l.locked_at).TotalMinutes > 15)
-                .ToList();
-            foreach (var l in oldLocks)
-            {
-                _db.SeatLocks.Delete(l.id_seat_lock);
-            }
-            if (oldLocks.Count > 0) _db.Save();
-
-            var taken = _db.Tickets.GetList()
-                .Any(t => t.id_flights == flightId && t.id_seats == seatId);
-            if (taken)
-            {
-                error = "Место уже занято.";
-                return false;
-            }
-
-            var existing = _db.SeatLocks.GetList()
-                .FirstOrDefault(l => l.id_flights == flightId && l.id_seats == seatId);
-
-            if (existing != null)
-            {
-                if (existing.id_users == userId)
-                {
-                    existing.locked_at = DateTime.Now;
-                    _db.SeatLocks.Update(existing);
-                    _db.Save();
-                    return true;
-                }
-                error = "Место сейчас оформляет другой пользователь.";
-                return false;
-            }
-
-            try
-            {
-                _db.SeatLocks.Create(new seat_locks
-                {
-                    id_flights = flightId,
-                    id_seats = seatId,
-                    id_users = userId,
-                    locked_at = DateTime.Now
-                });
-                _db.Save();
-                return true;
-            }
-            catch
-            {
-                error = "Место сейчас оформляет другой пользователь.";
-                return false;
-            }
-        }
-
-        public void UnlockSeat(int flightId, int seatId, int userId)
-        {
-            var existing = _db.SeatLocks.GetList()
-                .FirstOrDefault(l => l.id_flights == flightId && l.id_seats == seatId && l.id_users == userId);
-            if (existing != null)
-            {
-                _db.SeatLocks.Delete(existing.id_seat_lock);
-                _db.Save();
-            }
-        }
-
-        public bool IsSeatLockedByOther(int flightId, int seatId, int userId)
-        {
-            var existing = _db.SeatLocks.GetList()
-                .FirstOrDefault(l => l.id_flights == flightId && l.id_seats == seatId);
-            if (existing == null) return false;
-            if (existing.id_users == userId) return false;
-            return (DateTime.Now - existing.locked_at).TotalMinutes <= 15;
+            return _db.Flights.GetList().Any(f =>
+                f.id_aircrafts == aircraftId
+                && (!excludeFlightId.HasValue || f.id_flights != excludeFlightId.Value)
+                && f.status != "Отменён"
+                && departure < f.arrival_time
+                && arrival > f.departure_time);
         }
     }
 }

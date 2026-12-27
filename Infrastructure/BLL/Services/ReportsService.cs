@@ -18,7 +18,7 @@ namespace BLL.Services
             _db = db;
         }
 
-        public List<PopularRouteReport> GetPopularRoutes(int year, int month)
+        public List<PopularRouteReportDTO> GetPopularRoutes(int year, int month)
         {
             return _db.Reports.GetPopularRoutesByMonth(year, month);
         }

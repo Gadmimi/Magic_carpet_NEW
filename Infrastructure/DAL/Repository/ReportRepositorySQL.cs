@@ -16,12 +16,12 @@ namespace DAL.Repository
             _db = db;
         }
 
-        public List<PopularRouteReport> GetPopularRoutesByMonth(int year, int month)
+        public List<PopularRouteReportDTO> GetPopularRoutesByMonth(int year, int month)
         {
             return _db.tickets
-                .Where(t => t.purchase_date.HasValue
-                    && t.purchase_date.Value.Year == year
-                    && t.purchase_date.Value.Month == month)
+                .Where(t => t.flights != null
+                && t.flights.departure_time.Year == year
+                && t.flights.departure_time.Month == month)
                 .Select(t => new
                 {
                     DepartureCity = t.flights.airports.city,
@@ -29,7 +29,7 @@ namespace DAL.Repository
                     Price = t.final_price
                 })
                 .GroupBy(x => new { x.DepartureCity, x.ArrivalCity })
-                .Select(g => new PopularRouteReport
+                .Select(g => new PopularRouteReportDTO
                 {
                     RouteName = g.Key.DepartureCity + " - " + g.Key.ArrivalCity,
                     TicketsSold = g.LongCount(),
@@ -44,9 +44,9 @@ namespace DAL.Repository
         public List<SalesByClassReportDto> GetSalesByClassForMonth(int year, int month)
         {
             return _db.tickets
-                .Where(t => t.purchase_date.HasValue
-                    && t.purchase_date.Value.Year == year
-                    && t.purchase_date.Value.Month == month)
+                .Where(t => t.flights != null
+                    && t.flights.departure_time.Year == year
+                    && t.flights.departure_time.Month == month)
                 .Select(t => new
                 {
                     ClassType = t.seats.class_type,

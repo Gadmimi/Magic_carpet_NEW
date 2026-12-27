@@ -1,5 +1,6 @@
 ﻿using Interfaces.Services;
 using Magic_carpet.Models;
+using Magic_carpet.Util;
 using System;
 using System.Collections.ObjectModel;
 using System.ComponentModel;
@@ -13,6 +14,8 @@ namespace Magic_carpet.ViewModels
     {
         private readonly IFlightService _flightService;
         private readonly IReportService _reportService;
+        private readonly ITicketService _ticketService;
+        private readonly IDialogService _dialogService;
 
         private bool _isStartViewVisible = true;
         public bool IsStartViewVisible
@@ -106,10 +109,16 @@ namespace Magic_carpet.ViewModels
         public RelayCommand BuyBusinessCommand { get; }
         public RelayCommand OpenMyTicketsCommand { get; }
 
-        public MainWindowViewModel(IFlightService flightService, IReportService reportService)
+        public MainWindowViewModel(
+            IFlightService flightService,
+            IReportService reportService,
+            ITicketService ticketService,
+            IDialogService dialogService)
         {
             _flightService = flightService ?? throw new ArgumentNullException(nameof(flightService));
             _reportService = reportService ?? throw new ArgumentNullException(nameof(reportService));
+            _ticketService = ticketService ?? throw new ArgumentNullException(nameof(ticketService));
+            _dialogService = dialogService ?? throw new ArgumentNullException(nameof(dialogService));
 
             EnterUserModeCommand = new RelayCommand(obj => OpenUserMode());
             OpenMyTicketsCommand = new RelayCommand(obj => OpenMyTickets());
@@ -120,6 +129,7 @@ namespace Magic_carpet.ViewModels
                 IsUserViewVisible = false;
                 IsStartViewVisible = true;
             });
+
             SearchCommand = new RelayCommand(obj => LoadFlights(isSearchTriggered: true));
             ResetFilterCommand = new RelayCommand(obj =>
             {
@@ -164,6 +174,8 @@ namespace Magic_carpet.ViewModels
             var main = Application.Current?.MainWindow;
             var win = new View.BuyTicketWindow(
                 _flightService,
+                _ticketService,
+                _dialogService,
                 flight,
                 SelectedPassengersCount,
                 tariffName,
@@ -209,8 +221,7 @@ namespace Magic_carpet.ViewModels
             }
             catch (Exception ex)
             {
-                MessageBox.Show($"Ошибка при подключении к серверу: {ex.Message}",
-                    "Ошибка", MessageBoxButton.OK, MessageBoxImage.Error);
+                _dialogService.ShowMessage($"Ошибка при подключении к серверу: {ex.Message}");
             }
 
             LoadFlights(isSearchTriggered: false);
@@ -219,7 +230,7 @@ namespace Magic_carpet.ViewModels
         private void OpenAdminMode()
         {
             var main = Application.Current?.MainWindow;
-            var win = new View.AdminWindow(_flightService, _reportService);
+            var win = new View.AdminWindow(_flightService, _reportService, _dialogService);
             if (main != null && main != win)
             {
                 win.Owner = main;
@@ -343,8 +354,7 @@ namespace Magic_carpet.ViewModels
             }
             catch (Exception ex)
             {
-                MessageBox.Show($"Не удалось загрузить рейсы: {ex.Message}",
-                    "Ошибка работы с данными", MessageBoxButton.OK, MessageBoxImage.Warning);
+                _dialogService.ShowMessage($"Не удалось загрузить рейсы: {ex.Message}");
             }
         }
 
@@ -360,13 +370,12 @@ namespace Magic_carpet.ViewModels
             var user = users.FirstOrDefault();
             if (user == null)
             {
-                MessageBox.Show("Нет пользователей для отображения билетов.",
-                    "Информация", MessageBoxButton.OK, MessageBoxImage.Information);
+                _dialogService.ShowMessage("Нет пользователей для отображения билетов.");
                 return;
             }
 
             var main = Application.Current?.MainWindow;
-            var win = new View.UserTicketsWindow(_flightService, user);
+            var win = new View.UserTicketsWindow(_ticketService, user);
             if (main != null && main != win)
             {
                 win.Owner = main;

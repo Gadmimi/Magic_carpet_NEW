@@ -1,4 +1,5 @@
-﻿using DAL.Repository;
+﻿using DAL;
+using DAL.Repository;
 using Ninject.Modules;
 using Interfaces.Repository;
 
@@ -6,15 +7,17 @@ namespace BLL
 {
     public class ReposModule : NinjectModule
     {
-        private string connectionString;
+        private readonly string _connectionString;
+        public ReposModule(string connection) {
 
-        public ReposModule(string connection)
-        {
-            connectionString = connection;
+            _connectionString = connection; 
+
         }
+
         public override void Load()
         {
-            Bind<IDbRepository_UnitOfWork_>().To<DbRepositorySQL>().InSingletonScope().WithConstructorArgument(connectionString);
+            Bind<AirDB>().ToMethod(c => new AirDB(_connectionString)).InSingletonScope();
+            Bind<IDbRepository_UnitOfWork_>().To<DbRepositorySQL>().InSingletonScope();
         }
     }
 }

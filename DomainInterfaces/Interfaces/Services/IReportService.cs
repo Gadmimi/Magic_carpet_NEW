@@ -9,7 +9,7 @@ namespace Interfaces.Services
 {
     public interface IReportService
     {
-        List<PopularRouteReport> GetPopularRoutes(int year, int month);
+        List<PopularRouteReportDTO> GetPopularRoutes(int year, int month);
         List<SalesByClassReportDto> GetSalesByClass(int year, int month);
 
         List<AircraftLoadReportDto> GetAircraftLoadReport(int year, int month);

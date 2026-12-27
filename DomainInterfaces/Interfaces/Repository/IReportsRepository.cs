@@ -5,7 +5,7 @@ namespace Interfaces.Repository
 {
     public interface IReportsRepository
     {
-        List<PopularRouteReport> GetPopularRoutesByMonth(int year, int month);
+        List<PopularRouteReportDTO> GetPopularRoutesByMonth(int year, int month);
         List<SalesByClassReportDto> GetSalesByClassForMonth(int year, int month);
         List<AircraftLoadReportDto> GetAircraftLoadReport(int year, int month);
 

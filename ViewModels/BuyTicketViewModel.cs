@@ -3,10 +3,10 @@ using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Linq;
 using System.Runtime.CompilerServices;
-using System.Windows;
 using Interfaces.Models;
 using Interfaces.Services;
 using Magic_carpet.Models;
+using Magic_carpet.Util;
 
 namespace Magic_carpet.ViewModels
 {
@@ -30,6 +30,7 @@ namespace Magic_carpet.ViewModels
         }
 
         public string PriceBadgeText => ExtraFee > 0 ? $"+{ExtraFee:N0}" : "";
+
         public string ClassBadgeText
         {
             get
@@ -62,16 +63,32 @@ namespace Magic_carpet.ViewModels
         public int Index { get; set; }
 
         private string _lastName;
-        public string LastName { get => _lastName; set { _lastName = value; OnPropertyChanged(); OnPropertyChanged(nameof(FullName)); } }
+        public string LastName
+        {
+            get => _lastName;
+            set { _lastName = value; OnPropertyChanged(); OnPropertyChanged(nameof(FullName)); }
+        }
 
         private string _firstName;
-        public string FirstName { get => _firstName; set { _firstName = value; OnPropertyChanged(); OnPropertyChanged(nameof(FullName)); } }
+        public string FirstName
+        {
+            get => _firstName;
+            set { _firstName = value; OnPropertyChanged(); OnPropertyChanged(nameof(FullName)); }
+        }
 
         private string _patronymic;
-        public string Patronymic { get => _patronymic; set { _patronymic = value; OnPropertyChanged(); OnPropertyChanged(nameof(FullName)); } }
+        public string Patronymic
+        {
+            get => _patronymic;
+            set { _patronymic = value; OnPropertyChanged(); OnPropertyChanged(nameof(FullName)); }
+        }
 
         private string _passportData;
-        public string PassportData { get => _passportData; set { _passportData = value; OnPropertyChanged(); } }
+        public string PassportData
+        {
+            get => _passportData;
+            set { _passportData = value; OnPropertyChanged(); }
+        }
 
         public string FullName => string.Join(" ",
             new[] { LastName?.Trim(), FirstName?.Trim(), Patronymic?.Trim() }
@@ -94,6 +111,8 @@ namespace Magic_carpet.ViewModels
     public class BuyTicketViewModel : INotifyPropertyChanged
     {
         private readonly IFlightService _flightService;
+        private readonly ITicketService _ticketService;
+        private readonly IDialogService _dialogService;
         private readonly Action _closeAction;
 
         public FlightItemModel Flight { get; }
@@ -174,6 +193,8 @@ namespace Magic_carpet.ViewModels
 
         public BuyTicketViewModel(
             IFlightService flightService,
+            ITicketService ticketService,
+            IDialogService dialogService,
             FlightItemModel flight,
             int passengersCount,
             string selectedTariffName,
@@ -181,6 +202,8 @@ namespace Magic_carpet.ViewModels
             Action closeAction)
         {
             _flightService = flightService ?? throw new ArgumentNullException(nameof(flightService));
+            _ticketService = ticketService ?? throw new ArgumentNullException(nameof(ticketService));
+            _dialogService = dialogService ?? throw new ArgumentNullException(nameof(dialogService));
             Flight = flight ?? throw new ArgumentNullException(nameof(flight));
             PassengersCount = Math.Max(1, passengersCount);
             SelectedTariffName = string.IsNullOrWhiteSpace(selectedTariffName) ? "Эконом" : selectedTariffName;
@@ -204,7 +227,6 @@ namespace Magic_carpet.ViewModels
         {
             Passengers.Clear();
 
-  
             var presets = new[]
             {
                 new { L = "Иванов", F = "Иван", P = "Иванович", Pass = "4501 123456" },
@@ -237,16 +259,16 @@ namespace Magic_carpet.ViewModels
                 owner.SelectedSeat = null;
                 slot.IsSelected = false;
                 if (SelectedUser != null && slot.IdSeats > 0)
-                    _flightService.UnlockSeat(Flight.IdFlights, slot.IdSeats, SelectedUser.IdUsers);
+                    _ticketService.UnlockSeat(Flight.IdFlights, slot.IdSeats, SelectedUser.IdUsers);
                 RecalculatePrice();
                 return;
             }
 
             if (SelectedUser != null && slot.IdSeats > 0)
             {
-                if (!_flightService.TryLockSeat(Flight.IdFlights, slot.IdSeats, SelectedUser.IdUsers, out string err))
+                if (!_ticketService.TryLockSeat(Flight.IdFlights, slot.IdSeats, SelectedUser.IdUsers, out string err))
                 {
-                    MessageBox.Show(err, "Место недоступно", MessageBoxButton.OK, MessageBoxImage.Warning);
+                    _dialogService.ShowMessage(err);
                     return;
                 }
             }
@@ -261,7 +283,7 @@ namespace Magic_carpet.ViewModels
                 {
                     target.SelectedSeat.IsSelected = false;
                     if (SelectedUser != null && target.SelectedSeat.IdSeats > 0)
-                        _flightService.UnlockSeat(Flight.IdFlights, target.SelectedSeat.IdSeats, SelectedUser.IdUsers);
+                        _ticketService.UnlockSeat(Flight.IdFlights, target.SelectedSeat.IdSeats, SelectedUser.IdUsers);
                 }
             }
 
@@ -282,7 +304,7 @@ namespace Magic_carpet.ViewModels
                 foreach (var p in Passengers)
                 {
                     if (p.SelectedSeat != null && p.SelectedSeat.IdSeats > 0)
-                        _flightService.UnlockSeat(Flight.IdFlights, p.SelectedSeat.IdSeats, SelectedUser.IdUsers);
+                        _ticketService.UnlockSeat(Flight.IdFlights, p.SelectedSeat.IdSeats, SelectedUser.IdUsers);
                 }
             }
             foreach (var p in Passengers) p.SelectedSeat = null;
@@ -360,7 +382,7 @@ namespace Magic_carpet.ViewModels
                             ClassType = item.Seat.ClassType,
                             ExtraFee = item.Seat.ExtraFee,
                             IsAvailable = !item.Seat.IsTaken
-                            && !_flightService.IsSeatLockedByOther(Flight.IdFlights, item.Seat.IdSeats, SelectedUser?.IdUsers ?? 0)
+                            && !_ticketService.IsSeatLockedByOther(Flight.IdFlights, item.Seat.IdSeats, SelectedUser?.IdUsers ?? 0)
                         };
 
                         if (i < leftCount)
@@ -399,24 +421,30 @@ namespace Magic_carpet.ViewModels
 
         private void RecalculatePrice()
         {
-            decimal baseFlightCost = Flight.BasePrice * TariffMultiplier * PassengersCount;
-
             decimal seatFees = Passengers
                 .Where(p => p.SelectedSeat != null)
                 .Sum(p => p.SelectedSeat.ExtraFee);
-
             SeatExtraFeeTotal = seatFees;
-            decimal subtotal = baseFlightCost + SeatExtraFeeTotal;
 
-            bool isTenthFlight = false;
-            if (SelectedUser != null)
+            decimal subtotal = 0m;
+            foreach (var p in Passengers)
             {
-                int ticketCount = _flightService.GetUserTicketsCount(SelectedUser.IdUsers);
-                isTenthFlight = ((ticketCount + 1) % 10) == 0;
+                int? seatId = p.SelectedSeat != null && p.SelectedSeat.IdSeats > 0
+                    ? p.SelectedSeat.IdSeats
+                    : (int?)null;
+
+                subtotal += _ticketService.CalculateTicketPrice(
+                    Flight.IdFlights,
+                    SelectedUser?.IdUsers ?? 0,
+                    seatId,
+                    TariffMultiplier);
             }
 
-            DiscountAmount = isTenthFlight ? Math.Round(subtotal * 0.15m, 2) : 0m;
-            FinalPrice = Math.Max(0m, Math.Round(subtotal - DiscountAmount, 2));
+            FinalPrice = Math.Max(0m, Math.Round(subtotal, 2));
+
+            decimal withoutDiscount = Flight.BasePrice * TariffMultiplier * PassengersCount + SeatExtraFeeTotal;
+            DiscountAmount = Math.Max(0m, Math.Round(withoutDiscount - FinalPrice, 2));
+
             UpdateOrderSummary();
         }
 
@@ -473,7 +501,7 @@ namespace Magic_carpet.ViewModels
                 if (!paid)
                 {
                     StatusMessage = paymentError;
-                    MessageBox.Show(paymentError, "Ошибка оплаты", MessageBoxButton.OK, MessageBoxImage.Warning);
+                    _dialogService.ShowMessage(paymentError);
                     return;
                 }
 
@@ -485,27 +513,22 @@ namespace Magic_carpet.ViewModels
                         ? p.SelectedSeat.IdSeats
                         : (int?)null;
 
-                    decimal onePrice = (Flight.BasePrice * TariffMultiplier) + (p.SelectedSeat?.ExtraFee ?? 0m);
-                    if (DiscountAmount > 0)
-                        onePrice = Math.Max(0m, onePrice - Math.Round(onePrice * 0.15m, 2));
-
-                    int ticketId = _flightService.PurchaseTicket(
+                    int ticketId = _ticketService.PurchaseTicket(
                         flightId: Flight.IdFlights,
                         userId: SelectedUser.IdUsers,
                         seatId: chosenSeatId,
                         fullName: p.FullName,
                         passport: p.PassportData,
-                        finalPrice: Math.Round(onePrice, 2));
+                        tariffMultiplier: TariffMultiplier);
 
                     ticketIds.Add(ticketId);
                 }
 
-                MessageBox.Show(
+                _dialogService.ShowMessage(
                     $"Билеты успешно оформлены: {string.Join(", ", ticketIds)}\n" +
                     $"Рейс: {Flight.DepartureCity} → {Flight.ArrivalCity}\n" +
                     $"Пассажиров: {Passengers.Count}\n" +
-                    $"Итого оплачено: {FinalPrice:N0} ₽",
-                    "Покупка завершена", MessageBoxButton.OK, MessageBoxImage.Information);
+                    $"Итого оплачено: {FinalPrice:N0} ₽");
 
                 _closeAction?.Invoke();
             }
@@ -517,11 +540,10 @@ namespace Magic_carpet.ViewModels
                     foreach (var p in Passengers)
                     {
                         if (p.SelectedSeat != null && p.SelectedSeat.IdSeats > 0)
-                            _flightService.UnlockSeat(Flight.IdFlights, p.SelectedSeat.IdSeats, SelectedUser.IdUsers);
+                            _ticketService.UnlockSeat(Flight.IdFlights, p.SelectedSeat.IdSeats, SelectedUser.IdUsers);
                     }
                 }
-                MessageBox.Show($"Не удалось оформить билет: {ex.Message}",
-                    "Ошибка оформления", MessageBoxButton.OK, MessageBoxImage.Error);
+                _dialogService.ShowMessage($"Не удалось оформить билет: {ex.Message}");
             }
         }
 
